@@ -25,8 +25,12 @@ impl Params {
     /// A window following a finger or settling into its place: quick, with a
     /// hint of overshoot (settles in ~300 ms).
     pub const SNAPPY: Params = Params { omega: 26.0, zeta: 0.82 };
-    /// A window opening or going home (settles in ~350 ms, no overshoot).
-    pub const SMOOTH: Params = Params { omega: 20.0, zeta: 1.0 };
+    /// A window opening or going home (90 % of the way in ~140 ms, no
+    /// overshoot; was omega 20, which started slowly and trailed).
+    pub const SMOOTH: Params = Params { omega: 28.0, zeta: 1.0 };
+    /// A window held under a moving finger (a bottom swipe's preview): stiff
+    /// enough to stay with the finger, retargeted on every touch report.
+    pub const FOLLOW: Params = Params { omega: 45.0, zeta: 1.0 };
 }
 
 /// One value on a spring.

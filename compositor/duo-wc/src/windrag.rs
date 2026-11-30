@@ -160,6 +160,9 @@ struct TopTap {
 pub struct Anim {
     rect: RectSpring,
     alpha: Spring,
+    /// Held where a finger puts it (a bottom swipe's preview): kept at rest
+    /// until the swipe ends, not dropped like a finished animation.
+    pinned: bool,
 }
 
 /// Everything about carrying windows and animating them.
@@ -661,9 +664,10 @@ impl DuoWc {
         };
         let now = Instant::now();
         rect.retarget(tuple(to), now);
-        self.carry
-            .anims
-            .insert(window_data(window).id, Anim { rect, alpha: Spring::at(1.0, now, Params::SMOOTH) });
+        self.carry.anims.insert(
+            window_data(window).id,
+            Anim { rect, alpha: Spring::at(1.0, now, Params::SMOOTH), pinned: false },
+        );
         self.queue_redraw_all();
     }
 
@@ -893,6 +897,7 @@ impl DuoWc {
             Anim {
                 rect: RectSpring::new(tuple(start), tuple(to), now, params),
                 alpha: Spring::new(alpha_from as f64, alpha_to as f64, now, Params::SMOOTH),
+                pinned: false,
             },
         );
         self.queue_redraw_all();
@@ -917,15 +922,77 @@ impl DuoWc {
         Some(Rect::new(g.x + (g.w - w) / 2.0, g.y + g.h - h - 24.0, w, h))
     }
 
+    /// The windows a bottom swipe on `output` moves (shown there, not set
+    /// aside).
+    fn swipe_windows(&self, output: &Output) -> Vec<Window> {
+        self.space.elements().filter(|w| self.is_on(w, output) && !self.is_minimized(w)).cloned().collect()
+    }
+
+    /// A bottom swipe on `output` came `travel` (a panel `panel_h` high):
+    /// its windows follow the finger, shrinking towards home
+    /// (gesture::home_preview), as a phone's app does under the home swipe.
+    pub fn home_preview(&mut self, output: &str, travel: f64, panel_h: f64) {
+        if !self.carry.animate || self.carry.drag.is_some() {
+            return;
+        }
+        let Some(out) = self.output_by_name(output) else {
+            return;
+        };
+        let (scale, lift) = crate::gesture::home_preview(travel, panel_h);
+        let now = Instant::now();
+        for window in self.swipe_windows(&out) {
+            let Some(full) = self.window_rect(&window) else {
+                continue;
+            };
+            let (w, h) = (full.w * scale, full.h * scale);
+            let to = Rect::new(full.x + (full.w - w) / 2.0, full.y + full.h - lift - h, w, h);
+            let id = window_data(&window).id;
+            match self.carry.anims.get_mut(&id) {
+                Some(anim) if anim.pinned => anim.rect.retarget(tuple(to), now),
+                _ => {
+                    let start = self.carry.anims.get(&id).map(|a| untuple(a.rect.value(now))).unwrap_or(full);
+                    self.carry.anims.insert(
+                        id,
+                        Anim {
+                            rect: RectSpring::new(tuple(start), tuple(to), now, Params::FOLLOW),
+                            alpha: Spring::at(1.0, now, Params::SMOOTH),
+                            pinned: true,
+                        },
+                    );
+                }
+            }
+        }
+        self.queue_redraw_all();
+    }
+
+    /// The bottom swipe on `output` did not go home (the dock, the overview,
+    /// let go short): its windows spring back to their places.
+    pub fn home_preview_end(&mut self, output: &str) {
+        let Some(out) = self.output_by_name(output) else {
+            return;
+        };
+        let now = Instant::now();
+        let mut any = false;
+        for window in self.swipe_windows(&out) {
+            let id = window_data(&window).id;
+            let full = self.window_rect(&window);
+            if let (Some(anim), Some(full)) = (self.carry.anims.get_mut(&id), full) {
+                if anim.pinned {
+                    anim.pinned = false;
+                    anim.rect.retarget(tuple(full), now);
+                    any = true;
+                }
+            }
+        }
+        if any {
+            self.queue_redraw_all();
+        }
+    }
+
     /// Home on a panel: its windows are set aside (shrinking towards the
     /// bottom), the shell's home screen shows. False if there was nothing.
     pub fn go_home(&mut self, output: &Output) -> bool {
-        let windows: Vec<Window> = self
-            .space
-            .elements()
-            .filter(|w| self.is_on(w, output) && !self.is_minimized(w))
-            .cloned()
-            .collect();
+        let windows = self.swipe_windows(output);
         if windows.is_empty() {
             return false;
         }
@@ -943,6 +1010,7 @@ impl DuoWc {
                     Anim {
                         rect: RectSpring::new(tuple(start), tuple(spot), now, Params::SMOOTH),
                         alpha: Spring::new(1.0, 0.0, now, Params::SMOOTH),
+                        pinned: false,
                     },
                 );
             }
@@ -1007,7 +1075,7 @@ impl DuoWc {
     /// Forget the animations that are over.
     pub fn carry_tick(&mut self) {
         let now = Instant::now();
-        self.carry.anims.retain(|_, a| !(a.rect.done(now) && a.alpha.done(now)));
+        self.carry.anims.retain(|_, a| a.pinned || !(a.rect.done(now) && a.alpha.done(now)));
     }
 
     /// What one output draws of the carrying this frame.

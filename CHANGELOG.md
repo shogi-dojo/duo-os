@@ -10,6 +10,13 @@ and git short hash, for example `20261116.71fc19a`.
 
 Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 
+### Navigation gestures (from majestycu/OpenDuo)
+- Compositor: a swipe up from the bottom moves the panel's windows with the
+  finger (they shrink and rise, springing back if it stays short); a quick
+  flick goes home even when short (0.6 px/ms); windows open and go home on a
+  quicker spring (90 % in ~140 ms). Built and unit-tested on a Surface Duo 2;
+  the finger-following itself is not yet tried by hand.
+
 ### Hardware
 - Mainline Linux 7.3 on the Surface Duo 2 (SM8350) with Debian 13 (trixie).
 - Both panels at 90 Hz, GPU acceleration (Mesa freedreno/turnip), touch on both

@@ -200,6 +200,41 @@ pub const HOLD_SLOP: f64 = 10.0;
 /// lifted is `short` (the dock); more is `long` (the app grid).
 pub const LONG_SWIPE_SHARE: f64 = 0.22;
 
+/// A bottom swipe moving faster than this inwards when it lifts (logical
+/// px per ms) goes home even if it was short: a flick, as on a phone.
+pub const FLING_PX_PER_MS: f64 = 0.6;
+
+/// How much of the newest motion goes into the finger's speed (the rest is
+/// the speed so far): smooths the jitter of single touch reports.
+pub const SPEED_SMOOTHING: f64 = 0.5;
+
+/// While a bottom swipe goes on, the panel's windows follow it: they shrink
+/// to [`PREVIEW_MIN_SCALE`] by the time the finger has come
+/// [`PREVIEW_SHARE`] of the panel's height, and their bottom rises with the
+/// finger ([`PREVIEW_FOLLOW`] of its travel).
+pub const PREVIEW_SHARE: f64 = 0.5;
+/// The smallest a window gets under a bottom swipe (of its size).
+pub const PREVIEW_MIN_SCALE: f64 = 0.55;
+/// How much of the finger's travel the window's bottom rises by.
+pub const PREVIEW_FOLLOW: f64 = 0.9;
+
+/// The finger's speed inwards (px/ms) after it came `d_travel` further in
+/// `dt_ms`, from the speed it had (`prev`).
+pub fn track_speed(prev: f64, d_travel: f64, dt_ms: f64) -> f64 {
+    if dt_ms <= 0.0 {
+        return prev;
+    }
+    prev * (1.0 - SPEED_SMOOTHING) + (d_travel / dt_ms) * SPEED_SMOOTHING
+}
+
+/// How a window under a bottom swipe that came `travel` on a panel
+/// `panel_h` high is drawn: (its scale, how far its bottom has risen).
+pub fn home_preview(travel: f64, panel_h: f64) -> (f64, f64) {
+    let travel = travel.max(0.0);
+    let p = if panel_h > 0.0 { (travel / (panel_h * PREVIEW_SHARE)).min(1.0) } else { 0.0 };
+    (1.0 - (1.0 - PREVIEW_MIN_SCALE) * p, travel * PREVIEW_FOLLOW)
+}
+
 /// What a finished edge swipe was.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SwipeKind {
@@ -276,7 +311,14 @@ impl Swipe {
 
     /// What it was, lifted now on a panel `panel_h` high.
     pub fn lifted(&self, panel_h: f64) -> SwipeKind {
-        if self.travel() >= panel_h * LONG_SWIPE_SHARE {
+        self.lifted_at(panel_h, 0.0)
+    }
+
+    /// What it was, lifted now on a panel `panel_h` high while moving
+    /// inwards at `speed` (px/ms): long when it came far enough, or when it
+    /// was flicked ([`FLING_PX_PER_MS`]).
+    pub fn lifted_at(&self, panel_h: f64, speed: f64) -> SwipeKind {
+        if self.travel() >= panel_h * LONG_SWIPE_SHARE || speed >= FLING_PX_PER_MS {
             SwipeKind::Long
         } else {
             SwipeKind::Short
@@ -459,5 +501,35 @@ mod tests {
     fn a_tap_is_released() {
         let held = Held::new(Edge::Bottom, (800.0, 750.0));
         assert_eq!(held.lifted(), Verdict::Release);
+    }
+
+    #[test]
+    fn a_flick_goes_home_even_when_short() {
+        let held = Held::new(Edge::Bottom, (800.0, 750.0));
+        let swipe = Swipe::new(&held, (800.0, 690.0));
+        assert_eq!(swipe.lifted_at(757.0, 0.1), SwipeKind::Short);
+        assert_eq!(swipe.lifted_at(757.0, FLING_PX_PER_MS), SwipeKind::Long);
+        assert_eq!(swipe.lifted(757.0), swipe.lifted_at(757.0, 0.0));
+    }
+
+    #[test]
+    fn the_speed_follows_the_finger_smoothly() {
+        assert_eq!(track_speed(0.4, 10.0, 0.0), 0.4);
+        let s = track_speed(0.0, 16.0, 8.0);
+        assert!((s - 2.0 * SPEED_SMOOTHING).abs() < 1e-9);
+        // Going back to the edge is a negative speed: no flick.
+        assert!(track_speed(0.0, -16.0, 8.0) < 0.0);
+    }
+
+    #[test]
+    fn windows_shrink_and_rise_with_the_swipe() {
+        assert_eq!(home_preview(0.0, 757.0), (1.0, 0.0));
+        let (half_s, half_lift) = home_preview(757.0 * PREVIEW_SHARE / 2.0, 757.0);
+        assert!(half_s < 1.0 && half_s > PREVIEW_MIN_SCALE);
+        assert!(half_lift > 0.0);
+        let (s, _) = home_preview(5000.0, 757.0);
+        assert_eq!(s, PREVIEW_MIN_SCALE);
+        assert_eq!(home_preview(-20.0, 757.0), (1.0, 0.0));
+        assert_eq!(home_preview(100.0, 0.0).0, 1.0);
     }
 }

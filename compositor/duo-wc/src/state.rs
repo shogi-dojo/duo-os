@@ -339,6 +339,10 @@ pub struct SwipeTouch {
     pub timer: Option<RegistrationToken>,
     /// The furthest it came inwards (a back that comes back cancels).
     pub furthest: f64,
+    /// How fast it moves inwards (px/ms, smoothed: gesture::track_speed) and
+    /// the time and travel of the last report it was worked out from.
+    pub speed: f64,
+    pub last: (u32, f64),
 }
 
 /// The data of a window, which every mapped window has.

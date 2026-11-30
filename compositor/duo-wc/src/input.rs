@@ -367,10 +367,12 @@ pub fn handle(state: &mut DuoWc, event: InputEvent<LibinputInputBackend>) {
             state.pending_focus.clear();
             state.osk_keys.clear();
             state.held_touches.clear();
-            for (_, touch) in state.swipes.drain() {
+            let swipes: Vec<_> = state.swipes.drain().map(|(_, t)| t).collect();
+            for touch in swipes {
                 if let Some(timer) = touch.timer {
                     state.loop_handle.remove(timer);
                 }
+                state.home_preview_end(&touch.output);
             }
             state.taskview.touches.clear();
             if state.divider.take().is_some() {
@@ -558,7 +560,12 @@ pub(crate) fn touch_motion(state: &mut DuoWc, slot_id: u32, time: u32, fx: f64, 
         let restart = match state.swipes.get_mut(&slot_id) {
             Some(touch) => {
                 let moved = touch.swipe.moved(location.x, location.y) && !touch.done;
-                touch.furthest = touch.furthest.max(touch.swipe.travel());
+                let travel = touch.swipe.travel();
+                touch.furthest = touch.furthest.max(travel);
+                let (t0, travel0) = touch.last;
+                touch.speed =
+                    crate::gesture::track_speed(touch.speed, travel - travel0, time.wrapping_sub(t0) as f64);
+                touch.last = (time, travel);
                 moved && touch.swipe.edge == crate::gesture::Edge::Bottom
             }
             None => false,
@@ -566,6 +573,7 @@ pub(crate) fn touch_motion(state: &mut DuoWc, slot_id: u32, time: u32, fx: f64, 
         if restart {
             arm_hold(state, slot_id);
         }
+        follow_bottom_swipe(state, slot_id);
         update_back_arrow(state, slot_id);
         return;
     }
@@ -604,6 +612,8 @@ pub(crate) fn touch_motion(state: &mut DuoWc, slot_id: u32, time: u32, fx: f64, 
                         done: edge == crate::gesture::Edge::Top,
                         timer: None,
                         furthest: swipe.travel(),
+                        speed: 0.0,
+                        last: (time, swipe.travel()),
                     },
                 );
                 match edge {
@@ -715,7 +725,11 @@ pub(crate) fn touch_up(state: &mut DuoWc, slot_id: u32, time: u32) {
                 debug!(output = touch.output, "side swipe let go short: no back");
             }
         } else if !touch.done {
-            swipe_finished(state, &touch, touch.swipe.lifted(touch.panel_h));
+            let kind = touch.swipe.lifted_at(touch.panel_h, touch.speed);
+            if kind != SwipeKind::Long {
+                state.home_preview_end(&touch.output);
+            }
+            swipe_finished(state, &touch, kind);
         }
         return;
     }
@@ -802,6 +816,7 @@ fn arm_hold(state: &mut DuoWc, slot_id: u32) {
             _ => None,
         };
         if let Some(touch) = held {
+            state.home_preview_end(&touch.output);
             swipe_finished(state, &touch, SwipeKind::Hold);
             state.overview_open("swipe and hold");
         }
@@ -815,6 +830,23 @@ fn arm_hold(state: &mut DuoWc, slot_id: u32) {
         }
         Err(err) => warn!(?err, "failed to start the hold timer"),
     }
+}
+
+/// A bottom swipe moved: the panel's windows follow the finger, unless the
+/// swipe does something else there (closes the quick menu, the overview's
+/// own) or is over (it held).
+fn follow_bottom_swipe(state: &mut DuoWc, slot_id: u32) {
+    let Some(touch) = state.swipes.get(&slot_id) else {
+        return;
+    };
+    if touch.done || touch.swipe.edge != crate::gesture::Edge::Bottom || state.taskview.open {
+        return;
+    }
+    if state.layer_shown(&touch.output, SHADE_NAMESPACES) {
+        return;
+    }
+    let (output, travel, panel_h) = (touch.output.clone(), touch.swipe.travel(), touch.panel_h);
+    state.home_preview(&output, travel, panel_h);
 }
 
 /// An edge swipe is over: tell the event stream what it was. A long one (the
