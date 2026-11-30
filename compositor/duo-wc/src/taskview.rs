@@ -461,7 +461,7 @@ impl DuoWc {
         self.space
             .elements()
             .rev()
-            .filter(|w| !self.is_accessory(w))
+            .filter(|w| !self.is_accessory(w) && !self.card_gone(w))
             .filter(|w| match &*window_data(w).placement.borrow() {
                 Placement::Output(name) => {
                     *name == output.name() || (first && !panels.iter().any(|p| p.name() == *name))
@@ -481,9 +481,23 @@ impl DuoWc {
         self.space
             .elements()
             .rev()
-            .filter(|w| !self.is_accessory(w) && *window_data(w).placement.borrow() == Placement::Span)
+            .filter(|w| {
+                !self.is_accessory(w)
+                    && !self.card_gone(w)
+                    && *window_data(w).placement.borrow() == Placement::Span
+            })
             .cloned()
             .collect()
+    }
+
+    /// A card swiped away is gone from the overview at once (the others
+    /// close up), while its window is asked to close. It comes back only if
+    /// the window does not answer ([`STUCK_AFTER`], with a force-close
+    /// button); one that answers with a question is brought to the front.
+    /// Until now it came back dimmed until the app had exited.
+    fn card_gone(&self, w: &Window) -> bool {
+        let id = window_data(w).id;
+        self.taskview.closing.contains_key(&id) && !self.close_stuck(id)
     }
 
     fn card_size(&self, w: &Window, fallback: (f64, f64)) -> (u64, f64, f64) {

@@ -16,6 +16,9 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
   flick goes home even when short (0.6 px/ms); windows open and go home on a
   quicker spring (90 % in ~140 ms). Built and unit-tested on a Surface Duo 2;
   the finger-following itself is not yet tried by hand.
+- Compositor: an overview card swiped or flicked away is gone at once (the
+  others close up); it comes back only if the app does not answer (with
+  the force-close button). Edge swipes are taken at 32 px (was 48).
 
 ### Hardware
 - Mainline Linux 7.3 on the Surface Duo 2 (SM8350) with Debian 13 (trixie).
