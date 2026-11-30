@@ -94,6 +94,11 @@ pub struct CardTouch {
     /// The carried card's picture (global), on springs: under the finger,
     /// or across the hinge ahead of it when the other panel is the target.
     pub ghost: Option<crate::spring::RectSpring>,
+    /// How fast it moves up (px/ms, smoothed: gesture::track_speed), and
+    /// when and where (y) it was last reported.
+    pub up_speed: f64,
+    /// The last report: its time and y (global).
+    pub last: (Instant, f64),
 }
 
 impl CardTouch {
@@ -994,6 +999,8 @@ impl DuoWc {
                 lifted: None,
                 arrived: None,
                 ghost: None,
+                up_speed: 0.0,
+                last: (Instant::now(), location.y),
             },
         );
         if matches!(hit, Hit::Card(_)) {
@@ -1028,6 +1035,11 @@ impl DuoWc {
         self.note_activity();
         let mut touch = touch;
         touch.at = (location.x, location.y);
+        let now = Instant::now();
+        let (t0, y0) = touch.last;
+        let dt_ms = now.duration_since(t0).as_secs_f64() * 1000.0;
+        touch.up_speed = crate::gesture::track_speed(touch.up_speed, y0 - location.y, dt_ms);
+        touch.last = (now, location.y);
         if touch.drag == Drag::Pending && matches!(touch.hit, Hit::Card(_)) {
             let (dx, dy) = touch.delta();
             touch.drag = overview::classify(dx, dy);
@@ -1331,7 +1343,16 @@ impl DuoWc {
                     return;
                 };
                 let card_global = card.thumb.offset(geometry.loc.x as f64, geometry.loc.y as f64);
-                match overview::release(touch.drag, dx, dy, card.thumb.h) {
+                match overview::release(
+                    touch.drag,
+                    dx,
+                    dy,
+                    card.thumb.h,
+                    crate::gesture::speed_at_lift(
+                        touch.up_speed,
+                        touch.last.0.elapsed().as_secs_f64() * 1000.0,
+                    ),
+                ) {
                     Release::Activate => {
                         self.overview_switch_to(&window, &output);
                         // The window grows out of its card into its place.

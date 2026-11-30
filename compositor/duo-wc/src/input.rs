@@ -725,7 +725,9 @@ pub(crate) fn touch_up(state: &mut DuoWc, slot_id: u32, time: u32) {
                 debug!(output = touch.output, "side swipe let go short: no back");
             }
         } else if !touch.done {
-            let kind = touch.swipe.lifted_at(touch.panel_h, touch.speed);
+            let since = time.wrapping_sub(touch.last.0) as f64;
+            let speed = crate::gesture::speed_at_lift(touch.speed, since);
+            let kind = touch.swipe.lifted_at(touch.panel_h, speed);
             if kind != SwipeKind::Long {
                 state.home_preview_end(&touch.output);
             }

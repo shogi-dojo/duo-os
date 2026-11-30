@@ -49,7 +49,7 @@
 pub const EDGE_ZONE: f64 = 20.0;
 
 /// How far inwards a swipe must travel, in logical px.
-pub const SWIPE_MIN: f64 = 48.0;
+pub const SWIPE_MIN: f64 = 32.0;
 
 /// How far sideways (across the swipe) a held touch may wander before it is
 /// not a swipe, in logical px.
@@ -225,6 +225,20 @@ pub fn track_speed(prev: f64, d_travel: f64, dt_ms: f64) -> f64 {
         return prev;
     }
     prev * (1.0 - SPEED_SMOOTHING) + (d_travel / dt_ms) * SPEED_SMOOTHING
+}
+
+/// A finger that last moved longer ago than this (ms) when it lifts had
+/// stopped: no flick, whatever its speed was.
+pub const SPEED_STALE_MS: f64 = 60.0;
+
+/// The speed a lift counts with: `speed`, or none if the finger last moved
+/// `since_last_ms` ago, more than [`SPEED_STALE_MS`].
+pub fn speed_at_lift(speed: f64, since_last_ms: f64) -> f64 {
+    if since_last_ms > SPEED_STALE_MS {
+        0.0
+    } else {
+        speed
+    }
 }
 
 /// How a window under a bottom swipe that came `travel` on a panel
@@ -519,6 +533,9 @@ mod tests {
         assert!((s - 2.0 * SPEED_SMOOTHING).abs() < 1e-9);
         // Going back to the edge is a negative speed: no flick.
         assert!(track_speed(0.0, -16.0, 8.0) < 0.0);
+        // A finger that stopped before it lifted did not flick.
+        assert_eq!(speed_at_lift(1.5, 10.0), 1.5);
+        assert_eq!(speed_at_lift(1.5, SPEED_STALE_MS + 1.0), 0.0);
     }
 
     #[test]
