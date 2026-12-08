@@ -23,7 +23,11 @@ CLI_KEY=/etc/apt/keyrings/claude-code.asc
 CLI_LIST=/etc/apt/sources.list.d/claude-code.list
 CLI_REPO="deb [signed-by=$CLI_KEY] https://downloads.claude.ai/claude-code/apt/stable stable main"
 PACKAGES="claude-desktop claude-code"
-
+# Of claude-desktop's recommends, only what works here: the Claude Code
+# sandbox (bubblewrap, socat), ssh, sound, the sign-in keyring. Not the rest:
+# QEMU and virtiofsd are for Cowork's VM, which needs KVM (the Duo 2 has
+# none: Linux runs at EL1 under the WOA UEFI), and no tray for app indicators.
+WANTED="bubblewrap socat openssh-client ca-certificates libasound2t64 gnome-keyring"
 # The fingerprints in `gpg --show-keys --with-colons` output (stdin) are
 # exactly KEY_FPR: one primary key, no other. Subkeys print fpr lines too, so
 # only the fpr right after a pub line counts as a key's; any second pub fails.
@@ -47,14 +51,32 @@ fetch_key() {
     install -m 0644 "$tmp" "$CLI_KEY"
 }
 
+# apt-get update fails when any configured repository does (an unreachable
+# mirror, a project repository not published yet); what this needs is checked
+# by the install that follows, which fails with a clear message on its own.
+refresh() {
+    apt-get update -q || echo "duo2-claude-setup: some package lists did not update (above); going on" >&2
+}
+
+# What the docs list as prerequisites (an OpenDuo image has gpg, not curl).
+prerequisites() {
+    missing=
+    command -v curl >/dev/null || missing="$missing curl"
+    command -v gpg >/dev/null || missing="$missing gnupg"
+    [ -z "$missing" ] && return 0
+    refresh
+    # shellcheck disable=SC2086
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends $missing
+}
+
 install_all() {
+    prerequisites
     fetch_key
     printf '%s\n' "$DESKTOP_REPO" >"$DESKTOP_LIST"
     printf '%s\n' "$CLI_REPO" >"$CLI_LIST"
-    apt-get update -q -o Dir::Etc::sourcelist="$DESKTOP_LIST" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0
-    apt-get update -q -o Dir::Etc::sourcelist="$CLI_LIST" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0
+    refresh
     # shellcheck disable=SC2086 # the splitting is the point
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -q $PACKAGES
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends $PACKAGES $WANTED
 }
 
 remove_all() {
