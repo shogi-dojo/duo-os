@@ -32,6 +32,10 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
   others close up); it comes back only if the app does not answer (with
   the force-close button). Edge swipes are taken at 32 px (was 48).
 
+### Video
+- Retire the opt-in Chromium YouTube launcher and its codec extension. The
+  uninstall script preserves existing Chromium profile data.
+
 ### Hardware
 - Mainline Linux 7.3 on the Surface Duo 2 (SM8350) with Debian 13 (trixie).
 - Both panels at 90 Hz, GPU acceleration (Mesa freedreno/turnip), touch on both

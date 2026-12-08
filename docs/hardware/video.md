@@ -41,21 +41,10 @@ Gen1 driver.
   which Debian's FFmpeg does not produce, so it stays in software (it needs
   the Raspberry Pi FFmpeg build and hardware WebRender).
 - **Angelfish (QtWebEngine):** software only; no switch changes that.
-- **YouTube serves AV1** to a browser that claims it can play it, and both
-  Chromium and Firefox can in software, which leaves the hardware idle. The
-  fixes are `media.av1.enabled = false` in Firefox and the small MV3 extension
-  in `video/chromium-codecs` (two files, no third-party code) that answers
-  "no" for `av01` (and, in the `-h264` variant, for VP9/VP8).
-- `video/duo2-youtube` (+ `.desktop`) starts YouTube in an app window with its
-  own profile and the extension. It is **not installed by default** (the
-  owner does not want a browser with `--disable-gpu-sandbox`):
-  `video/install.sh --launcher` installs it, no argument removes it. Measured
-  on 1080p60 on battery: with the launcher H.264 on the video core and
-  138-142 % of one core in total, against 334-347 % for AV1 in software.
-- The Raspberry Pi archive's Chromium and FFmpeg builds (V4L2 decoding) were
-  tried as an experiment; `duo2-youtube` uses them when they are in `/opt`.
-  OpenDuo does not install them, and they would not get Debian's security
-  updates.
+- **YouTube:** use Pipeline from Flathub for hardware decoding. To remove a
+  previous installation of the retired Chromium launcher, run
+  `video/install.sh` on the development machine. Its Chromium profile is
+  preserved.
 
 ## Test tools
 
