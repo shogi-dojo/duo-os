@@ -1,5 +1,5 @@
 # Apps that work well on the Surface Duo 2 (duo2-os): GNOME Software shows
-# them as "Works well on the Duo" on its Explore page (gen-featured.py ->
+# them as "Works well on the Duo" on its Explore page (gen-featured.rb ->
 # works-on-duo.xml, deployment-featured.ini).
 #
 # id <TAB> status <TAB> note

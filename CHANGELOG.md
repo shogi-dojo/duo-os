@@ -10,6 +10,9 @@ and git short hash, for example `20261116.71fc19a`.
 
 Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 
+### Developer tooling
+- duo-apps: generate the featured-app catalog with Ruby on the development host.
+
 ### Status bar
 - Shell: with both panels lit side by side the two status bars read as one
   across the hinge: the clock and notifications on the left panel, the status
