@@ -67,6 +67,7 @@ vm-test: $(SIMCTL)
 nim-test:
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/tests tests/test_protocol.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/panel-tests tests/test_qcom_panel_cmds.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/battery-model tests/test_battery_model.nim
 
 simctl: $(SIMCTL)
 $(SIMCTL): nim/duo_simctl.nim nim/duosim/protocol.nim

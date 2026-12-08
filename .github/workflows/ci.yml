@@ -175,6 +175,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq libpcre2-dev libsqlite3-dev pkg-config
       - run: make archive-test audit-test battery-report-test
+      - run: nim r --hints:off nim/tests/test_battery_model.nim
       - run: nim r --hints:off apps/claude/tests/test_setup.nim
 
   duo-wc:

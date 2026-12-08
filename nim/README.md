@@ -47,3 +47,19 @@ with `make battery-arm64`. It consumes the existing schema and preserves
 the JSON report version used by Duo Settings. The Python collector supplies
 the live status and calibration context. Use `make battery-report-test`
 to build and test the reporting CLI on a development host with SQLite headers.
+
+## Battery collector
+
+The collector moves from `battery/duo2battery` one layer at a time.
+`duobattery/profile.nim` reads the power figures, `duobattery/model.nim`
+estimates each interval and learns the calibration, `duobattery/collect.nim`
+holds the timers and calibration groups, and `duobattery/store.nim` writes the
+store with the same schema, transactions, JSON text, retention and clear.
+`pycompat.nim` keeps the arithmetic identical to Python's: compensated
+`sum()`, the same operation order, no fused multiply-add, and `repr` floats.
+
+`tests/test_battery_model.nim` replays `tests/fixtures/battery_model.json`,
+which holds the Python collector's output for the `test_battery.py` cases and
+for a 100-interval day through the calibration groups and the store. Every
+number must match. The fixture came from Python 3.13 on Debian 13 and stays
+as the parity record after the Python collector is removed.
