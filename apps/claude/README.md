@@ -62,6 +62,6 @@ launcher started by hand.
 ## Tests
 
 ```sh
-cd apps/claude && python3 -m unittest discover -s tests   # the key check, the launcher
+nim r --hints:off apps/claude/tests/test_setup.nim   # the key check, the launcher, usage
 scripts/lint-services apps/claude
 ```
