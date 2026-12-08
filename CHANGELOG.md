@@ -10,10 +10,6 @@ and git short hash, for example `20261116.71fc19a`.
 
 Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 
-### Video
-- Retire the opt-in Chromium YouTube launcher and its codec extension. The
-  uninstall script preserves existing Chromium profile data.
-
 ### Status bar
 - Shell: with both panels lit side by side the two status bars read as one
   across the hinge: the clock and notifications on the left panel, the status
@@ -35,6 +31,10 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 - Compositor: an overview card swiped or flicked away is gone at once (the
   others close up); it comes back only if the app does not answer (with
   the force-close button). Edge swipes are taken at 32 px (was 48).
+
+### Video
+- Retire the opt-in Chromium YouTube launcher and its codec extension. The
+  uninstall script preserves existing Chromium profile data.
 
 ### Hardware
 - Mainline Linux 7.3 on the Surface Duo 2 (SM8350) with Debian 13 (trixie).
