@@ -10,6 +10,13 @@ and git short hash, for example `20261116.71fc19a`.
 
 Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 
+### Status bar
+- Shell: with both panels lit side by side the two status bars read as one
+  across the hinge: the clock and notifications on the left panel, the status
+  icons and buttons on the right, nothing twice. One panel shows it all.
+- Shell: a full screen button in the status bar spans the focused app across
+  both panels and back. Tried by hand on a Surface Duo 2 (book posture).
+
 ### Navigation gestures (from majestycu/OpenDuo)
 - Compositor: a swipe up from the bottom moves the panel's windows with the
   finger (they shrink and rise, springing back if it stays short); a quick

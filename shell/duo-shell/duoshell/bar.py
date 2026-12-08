@@ -5,8 +5,14 @@ with an exclusive zone of its height (duo-wc then shrinks that panel's
 windows below it). Left: the clock and the icons of the newest
 notifications' apps. Right: the location icon while an app uses the position, WiFi,
 Bluetooth, battery (icon and per cent),
-and three buttons: the on-screen keyboard, the task overview (duo-wc's) and
-the app grid.
+and four buttons: the on-screen keyboard, full screen (the focused window
+across both panels and back, while an app is open), the task overview
+(duo-wc's) and the app grid.
+
+With both panels lit side by side the two bars read as one across the
+hinge (bar_role): the left panel's has the clock and the notifications,
+the right panel's the status icons and the buttons, once; its keyboard
+button then works for the panel of the keyboard focus.
 
 Dragging down anywhere on the bar, or tapping its status icons or the
 notification icons, opens the quick menu on this panel.
@@ -22,6 +28,20 @@ from .widgets import icon_image
 PULL_DOWN = 24  # px a finger drags down on the bar to open the quick menu
 
 BAR_HEIGHT = 48
+
+
+def bar_role(name, lit, boxes):
+    """ "left", "right" or "full": what the bar on panel `name` shows.
+    `lit` = duo-wc's lit outputs, `boxes` = {connector: (x, y)} of the
+    panels. Two lit panels side by side split the bar; one panel, stacked
+    panels (rotated) or an external display get it all."""
+    panels = [o for o in lit or [] if str(o).startswith("DSI-") and o in boxes]
+    if len(panels) != 2 or name not in panels:
+        return "full"
+    a, b = sorted(panels, key=lambda o: boxes[o][0])
+    if boxes[a][1] != boxes[b][1] or boxes[a][0] == boxes[b][0]:
+        return "full"
+    return "left" if name == a else "right"
 
 
 def _icon(name, css="status"):
@@ -87,11 +107,12 @@ class StatusBar(Gtk.Window):
         self.keyboard = _button(
             "input-keyboard-symbolic",
             _("Keyboard"),
-            lambda: shell.toggle_keyboard(self.connector()),
+            lambda: shell.toggle_keyboard(self.keyboard_panel()),
         )
         self.apps = _button(
             "view-app-grid-symbolic", _("Apps"), lambda: shell.toggle_grid(self.monitor)
         )
+        self.span = _button("view-fullscreen-symbolic", _("Full screen"), shell.toggle_span)
         self.windows = _button("focus-windows-symbolic", _("Windows"), shell.toggle_overview)
 
         # The status icons: tapping them opens the quick menu.
@@ -111,11 +132,14 @@ class StatusBar(Gtk.Window):
         tap.connect("released", lambda *_a: self._icons_tapped())
         icons.add_controller(tap)
 
+        self.icons = icons
         right = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         right.set_valign(Gtk.Align.CENTER)
-        for widget in (icons, self.keyboard, self.windows, self.apps):
+        for widget in (icons, self.keyboard, self.span, self.windows, self.apps):
             right.append(widget)
-        right.set_margin_end(2)
+        right.set_margin_end(4)
+        self.role = "full"
+        self.has_windows = False
 
         # The newest notifications' app icons, after the clock.
         self.notes = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
@@ -168,16 +192,53 @@ class StatusBar(Gtk.Window):
     def connector(self):
         return self.monitor.get_connector()
 
+    def keyboard_panel(self):
+        """The panel the keyboard button is for: its own, or, with the bar
+        split across the hinge, the one of the keyboard focus."""
+        if self.role == "full":
+            return self.connector()
+        return self.shell.focus_output() or self.connector()
+
+    def _role(self):
+        st = self.shell.wc_state or {}
+        if (st.get("laptop") or {}).get("on"):
+            return "full"
+        boxes = {}
+        for name, bar in self.shell.bars.items():
+            g = bar.monitor.get_geometry()
+            boxes[name] = (g.x, g.y)
+        return bar_role(self.connector(), st.get("lit"), boxes)
+
+    def _apply_role(self, role):
+        """Show this panel's part of the bar (bar_role)."""
+        if role == self.role:
+            return
+        self.role = role
+        for side in ("left", "right"):
+            self.remove_css_class(side)
+        if role != "full":
+            self.add_css_class(role)
+        for button in (self.keyboard, self.windows, self.apps):
+            button.set_visible(role != "left")
+        self.span.set_visible(role != "left" and self.has_windows)
+        self.clock.set_visible(role != "right")
+        self.notes.set_visible(role != "right")
+        self.icons.set_visible(role != "left")
+
     def update(self, st):
         """Show a Shell state dict (see main.Shell.status)."""
         now = GLib.DateTime.new_now_local()
         # Translators: the status bar clock, a GLib.DateTime format.
         self.clock.set_label(now.format(timefmt.hm()) or "")
 
+        self.has_windows = self.shell.has_windows()
+        self.span.set_visible(self.role != "left" and self.has_windows)
+        self._apply_role(self._role())
+
         mobile = mobilemodel.bar(st.get("mobile"), bool(st.get("airplane")))
         self.sim_locked = bool(mobile and mobile.get("locked"))
         self.mobile.set_visible(mobile is not None)
-        self.operator.set_visible(bool(mobile and mobile.get("text")))
+        self.operator.set_visible(bool(mobile and mobile.get("text")) and self.role != "right")
         if mobile is not None:
             self.mobile.set_from_icon_name(mobile["icon"])
             tips = {
@@ -227,7 +288,7 @@ class StatusBar(Gtk.Window):
         self.battery.set_tooltip_text(_("Charging") if charging else _("On battery"))
 
         if oskpolicy.button_lit(
-            st.get("keyboard"), st.get("osk_away"), st.get("osk_output"), self.connector()
+            st.get("keyboard"), st.get("osk_away"), st.get("osk_output"), self.keyboard_panel()
         ):
             self.keyboard.add_css_class("on")
         else:

@@ -36,9 +36,17 @@ layouts Hungarian + English, completion on).
     `focus_output` first, `oskpolicy.py`; lit while squeekboard is on this
     panel, not while duo-wc keeps it away: put away by a tap beside the
     field, or squeekboard's blink at its start held back, `osk_away`), the
-    **windows** button (duo-wc's task overview, on every
+    **full screen** button (while an app is open: the window with the
+    keyboard focus across both panels or back to one, duo-wc's `toggle_span`,
+    as a double tap on its top does), the **windows** button (duo-wc's task overview, on every
     lit panel; lit while open) and the **apps** button (opens / closes the
     app grid on this panel; lit while open). Buttons are 48 x 48 logical px.
+  - **one bar across the hinge**: with both panels lit side by side
+    (`bar_role`: duo-wc's `lit`, the monitors' positions; not in laptop
+    mode) the left panel's bar has the clock and the notification icons and
+    the right panel's the status icons and the buttons, so nothing shows
+    twice; its keyboard button then works for the panel of the keyboard
+    focus. One lit panel, or panels one above the other, show the whole bar.
   - **dragging down** anywhere on the bar (24 px), or tapping the status
     icons or the notification icons, opens the quick menu on that panel.
 - **App grid**, one per panel, made when first opened: every installed app
