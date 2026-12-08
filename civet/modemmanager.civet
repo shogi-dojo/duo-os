@@ -1,0 +1,15 @@
+// The desktop session has no logind session. Give its apps the actions
+// ModemManager normally allows an active session. @USER@ is set at install.
+polkit.addRule (action, subject) ->
+  var desktopActions = [
+    "org.freedesktop.ModemManager1.Device.Control",
+    "org.freedesktop.ModemManager1.Voice",
+    "org.freedesktop.ModemManager1.Messaging",
+    "org.freedesktop.ModemManager1.Contacts",
+    "org.freedesktop.ModemManager1.USSD",
+    "org.freedesktop.ModemManager1.CellBroadcast",
+    "org.freedesktop.ModemManager1.Time"
+  ]
+  if subject.user == "@USER@" && desktopActions.indexOf(action.id) >= 0
+    return polkit.Result.YES
+  return polkit.Result.NOT_HANDLED

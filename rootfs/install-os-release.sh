@@ -1,7 +1,7 @@
 #!/bin/sh
 # Write /etc/os-release for OpenDuo from the build stamp, as root, on the
 # phone or in the image:  install-os-release.sh [STAMP]  (default
-# /etc/duo2-release, scripts/lib/release-stamp.sh).
+# /etc/duo2-release, scripts/lib/release-stamp.rb).
 #
 # Debian's /etc/os-release is a symlink to /usr/lib/os-release that base-files
 # owns. /usr/lib/os-release stays Debian's (what ships there is the vendor's

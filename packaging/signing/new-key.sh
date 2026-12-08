@@ -24,7 +24,7 @@ umask 077
 mkdir -p "$DIR/gnupg"
 chmod 0700 "$DIR" "$DIR/gnupg"
 D=$(cd "$DIR" && pwd)
-image=openduo-pkg:trixie
+image=openduo-pkg:ruby4-trixie
 docker image inspect "$image" >/dev/null 2>&1 || docker build -q -t "$image" "$R/packaging" >/dev/null
 # PUBLIC_DIR: where the public key goes (the package test's throwaway key:
 # not over the real one)

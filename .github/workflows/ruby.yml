@@ -4,11 +4,23 @@ on:
   pull_request:
     paths:
       - 'shell/duo-apps/**'
+      - 'vm/**'
+      - 'packaging/**'
+      - 'scripts/lib/release-stamp.rb'
+      - 'scripts/tests/test_release_stamp.rb'
+      - '.github/workflows/release.yml'
+      - '.github/scripts/**'
       - '.github/workflows/ruby.yml'
   push:
     branches: [main]
     paths:
       - 'shell/duo-apps/**'
+      - 'vm/**'
+      - 'packaging/**'
+      - 'scripts/lib/release-stamp.rb'
+      - 'scripts/tests/test_release_stamp.rb'
+      - '.github/workflows/release.yml'
+      - '.github/scripts/**'
       - '.github/workflows/ruby.yml'
   workflow_dispatch:
 
@@ -22,6 +34,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.3"
+          ruby-version: "4.0"
       - run: ruby -c shell/duo-apps/software/gen-featured.rb
       - run: ruby shell/duo-apps/tests/test_gen_featured.rb
+      - run: ruby shell/duo-apps/tests/test_touch_apps.rb
+      - run: ruby .github/scripts/test_changed_components.rb
+      - run: ruby vm/tests/test_duo_vm.rb
+      - run: ruby scripts/tests/test_release_stamp.rb
+      - run: gem install tomlrb --version 3.0.0 --no-document
+      - run: ruby packaging/tests/test_packaging.rb

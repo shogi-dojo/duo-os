@@ -49,95 +49,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
       - id: c
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-        run: |
-          python3 - <<'EOF'
-          import json
-          import os
-          import subprocess
-
-          def git(*args):
-              return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
-
-          event, base, head = os.environ["EVENT"], os.environ.get("BASE", ""), os.environ.get("HEAD", "")
-          files = None  # None: everything
-          if event == "pull_request":
-              files = git("diff", "--name-only", f"{base}...{head}").split()
-          elif event == "push" and base and set(base) != {"0"}:
-              files = git("diff", "--name-only", base, head).split()
-          if files is not None and ".github/workflows/ci.yml" in files:
-              files = None
-
-          def hit(*prefixes):
-              return files is None or any(f.startswith(p) for f in files for p in prefixes)
-
-          # Python host tests: (name, directory, start dir, pattern, extra trigger paths)
-          py_all = [
-              ("android", "android", "tests", "test*.py", ()),
-              ("battery", "battery", "tests", "test*.py", ()),
-              ("devmode", "devmode", "tests", "test*.py", ("scripts/check-personal-data",)),
-              ("homecrypt", "homecrypt", "tests", "test*.py", ()),
-              ("hotspot", "hotspot", "tests", "test*.py", ()),
-              ("maint", "maint", "tests", "test*.py", ()),
-              ("power", "power", "tests", "test*.py", ()),
-              ("scripts", "scripts", "tests", "test*.py", ()),
-              ("telephony", "telephony", "tests", "test*.py", ()),
-              ("duo-settings", "shell/duo-settings", "tests", "test*.py", ()),
-              ("duo-shell", "shell/duo-shell", "tests", "test*.py", ("homecrypt/",)),
-              ("duo-screencast", "shell/duo-screencast", "tests", "test*.py", ()),
-              ("duo-posed", "sensors/duo-posed", ".", "test_*.py", ()),
-              ("duo-brightness", "sensors/duo-brightness", ".", "test_*.py", ()),
-          ]
-          py = [
-              {"name": n, "dir": d, "start": s, "pattern": p}
-              for n, d, s, p, extra in py_all
-              if hit(d + "/", *extra)
-          ]
-
-          # scripts/lint-services per component; advisory = report only (none at the moment)
-          lint_all = [
-              (c, False)
-              for c in ("power", "telephony", "hotspot", "sensors", "android", "maint", "battery",
-                        "camera", "video", "devmode", "firewall", "homecrypt", "rootfs", "scripts",
-                        "shell/duo-settings", "touch", "shell/duo-shell", "shell/duo-screencast",
-                        "shell/duo-apps", "compositor/duo-wc", "apps/nibfair", "apps/claude")
-          ]
-          lint = [
-              {"component": c, "advisory": a}
-              for c, a in lint_all
-              if hit(c + "/", "scripts/lint-services")
-          ]
-
-          patches = (
-              [f for f in git("ls-files", "kernel/*.patch").split()]
-              if files is None
-              else [f for f in files if f.startswith("kernel/") and f.endswith(".patch") and os.path.exists(f)]
-          )
-          changed = (
-              []
-              if files is None
-              else [f for f in files if os.path.isfile(f)]
-          )
-
-          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              print("py=" + json.dumps(py), file=out)
-              print("lint=" + json.dumps(lint), file=out)
-              print("touch=" + json.dumps(hit("touch/")), file=out)
-              print("nim=" + json.dumps(hit("nim/", "apps/claude/")), file=out)
-              print("netns=" + json.dumps(hit("firewall/", "hotspot/", "android/firewall.nft")), file=out)
-              print("duowc=" + json.dumps(hit("compositor/duo-wc/")), file=out)
-              print("nibfair=" + json.dumps(hit("apps/nibfair/")), file=out)
-              print("kernel=" + json.dumps(hit("kernel/patches/")), file=out)
-              print("patches=" + json.dumps(patches), file=out)
-              print("files=" + json.dumps(changed if files is not None else ["--all"]), file=out)
-          print("everything" if files is None else "%d changed files" % len(files))
-          print("python tests:", [e["name"] for e in py])
-          print("lint:", [e["component"] for e in lint])
-          EOF
+        run: ruby .github/scripts/changed-components.rb
 
   personal-data:
     needs: changes
@@ -157,13 +77,12 @@ jobs:
           FILES: ${{ needs.changes.outputs.files }}
         run: |
           if [ "$FILES" = '["--all"]' ]; then
-              list=$(git ls-files | grep -v '^docs/images/')
+              mapfile -d '' -t files < <(git ls-files -z -- . ':(exclude)docs/images/')
           else
-              list=$(echo "$FILES" | jq -r '.[]' | grep -v '^docs/images/' || true)
+              mapfile -d '' -t files < <(jq -j '.[] | select(startswith("docs/images/") | not) + "\u0000"' <<<"$FILES")
           fi
-          [ -n "$list" ] || { echo "nothing to check"; exit 0; }
-          # shellcheck disable=SC2086
-          python3 -I scripts/check-personal-data $list
+          [ "${#files[@]}" -gt 0 ] || { echo "nothing to check"; exit 0; }
+          python3 -I scripts/check-personal-data "${files[@]}"
 
   python-tests:
     needs: changes
@@ -250,6 +169,13 @@ jobs:
           tar -xJf /tmp/nim.tar.xz -C /tmp
           echo "/tmp/nim-${NIM_VERSION}/bin" >> "$GITHUB_PATH"
       - run: nim r --hints:off nim/tests/test_protocol.nim
+      - run: nim r --hints:off nim/tests/test_qcom_panel_cmds.nim
+      - name: Native report and audit libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libpcre2-dev libsqlite3-dev pkg-config
+      - run: make archive-test audit-test battery-report-test
+      - run: nim r --hints:off nim/tests/test_battery_model.nim
       - run: nim r --hints:off apps/claude/tests/test_setup.nim
 
   duo-wc:

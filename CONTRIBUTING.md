@@ -24,11 +24,23 @@ If you use an AI coding agent, it must follow [AGENTS.md](AGENTS.md).
 
 ## Setting up
 
-**Host:** Linux on x86_64 with `git`, `python3`, Docker (with arm64
+**Host:** Linux on x86_64 with `git`, `python3`, Ruby 4.0 (latest stable patch), Nim 2.4, Docker (with arm64
 emulation for the root file system: `qemu-user-static` and
 `binfmt-support`), and `adb` / `fastboot` if you install images. Most builds
 run in Docker containers defined in the repository, so the host needs few
 packages of its own.
+
+**Package tests:** use Ruby 4.0 and install the pinned TOML parser with
+`gem install tomlrb --version 3.0.0`, then run `ruby packaging/tests/test_packaging.rb`.
+The test host needs Debian's `dpkg` tools. The package build container includes
+its own Ruby and TOML parser.
+
+**Browser and policy configuration:** install Node.js 20.6 or newer and run
+`npm ci --prefix civet --ignore-scripts` where you build images, packages, or
+network installer payloads. Run the configuration tests with `npm --prefix civet test`.
+
+**Release audit:** install `pkg-config` and the PCRE2 development package
+(`libpcre2-dev` on Debian or `pcre2` on macOS), then run `make audit-test`.
 
 **Linters,** pinned to the versions CI uses, in a virtual environment under
 `out/` (ignored by git):
@@ -85,7 +97,7 @@ Run the commands from the repository root unless the column says otherwise.
 | [kernel](kernel/patches/SERIES.md) | `scripts/build-kernel.sh` | none | `checkpatch.pl --strict` (below) | `scripts/duo2-try`, then `scripts/duo2-promote` |
 | stock | none (Python) | `cd stock && python3 -m unittest discover -s tests` | `scripts/lint-services stock` | the package `openduo-stock-surface-duo2` (runs once at the first start) |
 | the image | `scripts/build-images.sh` (a developer's image, with `firmware/linux`) | `ROOTFS_ONLY=1 scripts/build-images.sh` + `scripts/rootfs-compare.sh` (compare with a phone) | | [docs/INSTALL.md](docs/INSTALL.md), by hand |
-| the release image | `scripts/build-release.sh` (from the packages, no vendor files; checked by `scripts/lib/release-audit.py`) | `cd scripts && python3 -m unittest tests.test_install_openduo` (the installer against a pretend phone) | | `scripts/install-openduo.sh` ([docs/INSTALL.md](docs/INSTALL.md)) |
+| the release image | `scripts/build-release.sh` (from the packages, no vendor files; checked by `nim/release_audit.nim`) | `cd scripts && python3 -m unittest tests.test_install_openduo` (the installer against a pretend phone) | | `scripts/install-openduo.sh` ([docs/INSTALL.md](docs/INSTALL.md)) |
 
 `scripts/lint-services [--fix] COMPONENT...` runs ruff (format and check,
 with the component's `ruff.toml`), shellcheck and clang-format over every

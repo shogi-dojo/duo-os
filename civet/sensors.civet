@@ -1,0 +1,6 @@
+// The compositor runs under seatd, so members of video need this sensor claim
+// even without a logind session.
+polkit.addRule (action, subject) ->
+  if action.id == "net.hadess.SensorProxy.claim-sensor" && subject.isInGroup("video")
+    return polkit.Result.YES
+  return

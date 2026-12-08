@@ -1,0 +1,25 @@
+import { compile } from "@danielx/civet"
+import { parse } from "acorn"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { dirname } from "node:path"
+import { pathToFileURL } from "node:url"
+
+const names = ["firefox", "sensors", "modemmanager", "packagekit"]
+
+export async function compileConfig(name)
+  if !names.includes(name)
+    throw new Error("unknown configuration; expected " + names.join(", "))
+  const filename = name + ".civet"
+  const source = await readFile(new URL(filename, import.meta.url), "utf8")
+  const result = await compile(source, { filename, js: true })
+  // Debian's polkit reads these files with Duktape. Keep the installed output ES5.
+  parse(result, { ecmaVersion: 5 })
+  return result
+
+if process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+  const [name, destination, ...extra] = process.argv.slice(2)
+  if !name || !destination || extra.length
+    throw new Error("usage: npm run compile -- CONFIG OUTPUT")
+  const result = await compileConfig(name)
+  await mkdir(dirname(destination), { recursive: true })
+  await writeFile(destination, result)

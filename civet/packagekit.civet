@@ -1,0 +1,25 @@
+// The desktop user may install packages and refresh PackageKit's lists.
+// Removing packages still requires confirmation in the shell.
+// @USER@ is set at install.
+polkit.addRule (action, subject) ->
+  if subject.user != "@USER@"
+    return polkit.Result.NOT_HANDLED
+
+  if action.id == "org.freedesktop.packagekit.package-install" ||
+     action.id == "org.freedesktop.packagekit.system-sources-refresh"
+    return polkit.Result.YES
+
+  if action.id == "org.freedesktop.packagekit.package-remove"
+    var what = action.lookup("package_ids") || action.lookup("package-ids") || ""
+    try
+      var answer = polkit.spawn([
+        "/usr/local/lib/duo2/duo2-polkit-confirm",
+        "remove-packages", String(subject.pid), String(what)
+      ])
+      if answer.trim() == "yes"
+        return polkit.Result.YES
+    catch error
+      polkit.log("duo2: removing packages not confirmed: " + error)
+    return polkit.Result.NO
+
+  return polkit.Result.NOT_HANDLED

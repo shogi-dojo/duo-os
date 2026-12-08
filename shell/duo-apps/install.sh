@@ -16,9 +16,14 @@ sound-theme-freedesktop
 angelfish qt6-wayland libqt6sql6-sqlite qml6-module-org-kde-desktop plasma-integration kde-style-breeze
 gnome-software gnome-software-plugin-deb gnome-software-plugin-flatpak flatpak packagekit packagekit-tools"
 
+compiled=$(mktemp -d)
+trap 'rm -rf "$compiled"' EXIT
+npm --prefix "$here/../../civet" run --silent compile -- packagekit "$compiled/50-duo2-packagekit.rules"
+
 stage=$(duo2_stage duo-apps)
 duo2_ssh "rm -rf $stage"
 duo2_scp -r "$here" "$DUO2_HOST:$stage"
+duo2_scp "$compiled/50-duo2-packagekit.rules" "$DUO2_HOST:$stage/software/"
 # the package list is written over several lines: one line for the remote for-loop
 # shellcheck disable=SC2086 # the splitting is the point
 plist=$(printf '%s ' $packages)

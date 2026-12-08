@@ -609,7 +609,7 @@ class Collector:
     def write_report(self):
         open_periods = [(self.screen_since, time.time(), "screen")] if self.screen_since else []
         rep = report.build(
-            self.db,
+            self.db_path,
             open_periods=open_periods,
             collector=self.collector_info(),
             profile=self.profile,
@@ -747,8 +747,12 @@ def main(argv):
     if argv[1:] == ["run"]:
         return run()
     if argv[1:2] == ["report"]:
-        db = store.connect(argv[2] if len(argv) > 2 else store.DB_PATH, readonly=True)
-        print(json.dumps(report.build(db, profile=Profile.load()), indent=1))
+        path = argv[2] if len(argv) > 2 else store.DB_PATH
+        try:
+            print(json.dumps(report.build(path, profile=Profile.load()), indent=1))
+        except (OSError, RuntimeError) as error:
+            log(error)
+            return 1
         return 0
     print("usage: duo2-battery-stats run | report [DB]", file=sys.stderr)
     return 2

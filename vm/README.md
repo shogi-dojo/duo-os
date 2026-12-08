@@ -15,12 +15,13 @@ Two VMs, on an Apple Silicon Mac:
 ## Set up (once)
 
 ```sh
-brew install lima qemu nim
+brew install lima qemu nim ruby
 make build-vm                        # creates duo-build, binds src/ and out/ to its ext4 disk
 limactl shell duo-build              # then, inside, from the repository:
 scripts/fetch-linux.sh v7.3.4 src/linux
 git -C src/linux switch -c duo2 && git -C src/linux am "$PWD"/kernel/patches/*.patch
 docker build -t duo2-build build/
+npm ci --prefix civet --ignore-scripts # compile the image and package JavaScript configuration
 ROOTFS_ONLY=1 scripts/build-images.sh   # the duo2-rootfs image
 ```
 
@@ -28,6 +29,12 @@ The repository stays the Mac's checkout (shared with the VM over virtiofs); the
 kernel tree and all build output live on the VM's own ext4 disk, bound over the
 ignored `src/` and `out/` (`vm/lima/setup-work.sh`), since the Mac's file
 system is case-insensitive.
+
+The QEMU launcher and monitor use the latest stable Ruby 4.0 release on the Mac.
+Install Ruby 4.0 in the build VM as well for the image build stamp. The VM
+provisions Nim 2.4.2 for the archive filter. On an existing build VM, use
+the [Linux ARM64 installation instructions](https://nim-lang.org/install_unix.html#manual-installation)
+if Nim is missing.
 
 ## The loop
 

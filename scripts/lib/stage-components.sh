@@ -71,14 +71,23 @@ for c in "$@"; do
         ;;
     duo-apps | duo-settings | duo-screencast)
         tree "$R/shell/$c" "$d"
+        if [ "$c" = duo-apps ]; then
+            npm --prefix "$R/civet" run --silent compile -- packagekit "$d/software/50-duo2-packagekit.rules"
+        fi
         [ "$c" != duo-settings ] || cp -a "$R/compositor/duo-wc/tools/touch-calib.py" "$d/"
         ;;
-    battery | power | android | maint | hotspot | firewall | homecrypt)
+    battery)
+        make -s -C "$R" battery-arm64
+        tree "$R/battery" "$d"
+        cp -a "$R/battery/out/duo2-battery-report" "$d/"
+        ;;
+    power | android | maint | hotspot | firewall | homecrypt)
         tree "$R/$c" "$d"
         ;;
     telephony)
         need "$O/lpac/bin/lpac" telephony/lpac/build.sh
         tree "$R/telephony" "$d"
+        npm --prefix "$R/civet" run --silent compile -- modemmanager "$d/50-duo2-modemmanager.rules"
         # duo2-esim's fake lpac is installed (tests/ is left out above)
         mkdir -p "$d/tests"
         cp -a "$R/telephony/tests/fake_lpac.py" "$d/tests/"
@@ -98,6 +107,7 @@ for c in "$@"; do
         cp -a "$R"/sensors/duo-posed/{duo-posed,duo2-ssc,duo2_ssc.py,posepolicy.py} "$R"/sensors/dist/* "$d/"
         cp -a "$R"/sensors/duo-brightness/{duo-brightness,brightnesspolicy.py} "$d/"
         cp -a "$R/sensors/install-files.sh" "$d/"
+        npm --prefix "$R/civet" run --silent compile -- sensors "$d/50-duo2-sensors.rules"
         cp -a "$O/duo2-sensors-bin/." "$d/bin/"
         ;;
     touch)

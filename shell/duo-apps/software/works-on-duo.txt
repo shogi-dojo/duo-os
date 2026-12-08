@@ -5,7 +5,7 @@
 # id <TAB> status <TAB> note
 #   status: tried     = tried on the phone (duo-wc, scale 2.5, one panel)
 #           declared  = its AppStream data declares touch input and a small
-#                       screen (touch-apps.py on Debian trixie's DEP-11 and on
+#                       screen (touch-apps.rb on Debian trixie's DEP-11 and on
 #                       Flathub's aarch64 catalogue), not tried here yet
 #   note:   "one panel" fits a 538 x 757 panel; "span" wants both panels.
 # Keep it short: an app goes in when it is good on a phone, not just usable.

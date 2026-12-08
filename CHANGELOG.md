@@ -11,6 +11,11 @@ and git short hash, for example `20261116.71fc19a`.
 Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 
 ### Developer tooling
+- Port the AppStream scanner, CI change detection, Mac QEMU launcher, Debian package builder, and build stamp to Ruby 4.0.
+- Port the offline Qualcomm display decoder, root filesystem archive filter, and release image audit to Nim.
+- Build the Firefox preferences and polkit rules from Civet sources.
+- Build battery usage reports with Nim using the existing SQLite history.
+- Port the battery collector's estimate, calibration and store writer to Nim, matching the Python collector bit for bit (the daemon still runs Python).
 - duo-apps: generate the featured-app catalog with Ruby on the development host.
 - Design of the floating on-screen keyboard for the future Nim compositor
   (`docs/design/floating-osk.md`) and its placement rules in Nim

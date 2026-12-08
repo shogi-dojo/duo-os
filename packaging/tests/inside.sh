@@ -6,7 +6,7 @@
 #   inside.sh STAGE     STAGE: install | upgrade | all
 #
 # /repo is the test repository (the keyring package points at file:/repo),
-# /t this directory, /manifest the packages.toml, /next the next version's
+# /t this directory, /manifest-checks the expanded package checks, /next the next version's
 # expected changes (container-test.sh).
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -17,15 +17,6 @@ bad() { echo "FAIL  $*"; fails=$((fails + 1)); }
 check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 
 esp_sums() { sha256sum /boot/efi/loader/entries/duo2.conf /boot/efi/loader/entries/rescue.conf /boot/efi/duo2/*; }
-
-manifest_checks() { # every package's check list (packages.toml)
-    python3 - <<'EOF'
-import tomllib
-for name, spec in sorted(tomllib.load(open("/manifest", "rb"))["package"].items()):
-    for c in spec.get("check", []):
-        print(name, c)
-EOF
-}
 
 placement() {
     local pkg what n=0
@@ -40,7 +31,7 @@ placement() {
         enabled-global:*) check "$pkg: user unit ${what#enabled-global:} enabled" "systemctl --global is-enabled -q '${what#enabled-global:}' 2>/dev/null" ;;
         *) check "$pkg: $what" "[ -e '$what' ]" ;;
         esac
-    done < <(manifest_checks)
+    done </manifest-checks
     [ $n -gt 50 ] || bad "only $n manifest checks"
 }
 

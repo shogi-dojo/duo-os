@@ -73,10 +73,10 @@ cp -a "$R/out/packages/stage/kernel/config" "$S/config"
 epoch=$(git -C "$N" log -1 --format=%ct)
 kver=$("$R/packaging/pkgtool" kernel-version "$fake" "$epoch")
 version=$("$R/packaging/pkgtool" version "$N/VERSION" "$epoch" "$(git -C "$N" rev-parse --short=7 HEAD)")
-docker run --rm -u "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 -v "$R":/work:ro -v "$T":/t openduo-pkg:trixie \
-    bash -euc "python3 -I /work/packaging/pkgtool build kernel --release $fake --kversion $kver --modules /t/kstage/modules \
+docker run --rm -u "$(id -u):$(id -g)" -v "$R":/work:ro -v "$T":/t openduo-pkg:ruby4-trixie \
+    bash -euc "/work/packaging/pkgtool build kernel --release $fake --kversion $kver --modules /t/kstage/modules \
         --boot /t/kstage/boot --config /t/kstage/config --out /t/next-debs --work /t/.work --epoch $epoch >/dev/null
-    python3 -I /work/packaging/pkgtool build meta --release $fake --kversion $kver --version $version \
+    /work/packaging/pkgtool build meta --release $fake --kversion $kver --version $version \
         --out /t/next-debs --work /t/.work --epoch $epoch >/dev/null
     rm -rf /t/.work"
 
@@ -86,7 +86,8 @@ echo "== the test repository: this version in stable, the next one in testing"
 "$R/packaging/repo.sh" "$T/repo" list stable | wc -l | sed 's/^/stable: packages /'
 "$R/packaging/repo.sh" "$T/repo" list testing | wc -l | sed 's/^/testing: packages /'
 
+"$R/packaging/pkgtool" checks > "$T/manifest-checks"
 echo "== install and upgrade in a trixie arm64 root (qemu)"
 docker run --rm --platform linux/arm64 -v "$T/repo":/repo:ro -v "$R/packaging/tests":/t:ro \
-    -v "$R/packaging/packages.toml":/manifest:ro "$base" bash /t/inside.sh all 2>&1 | tee "$T/inside.log"
+    -v "$T/manifest-checks":/manifest-checks:ro "$base" bash /t/inside.sh all 2>&1 | tee "$T/inside.log"
 grep -q '^== 0 failure(s)$' "$T/inside.log"

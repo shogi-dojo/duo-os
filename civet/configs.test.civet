@@ -1,0 +1,82 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { runInNewContext } from "node:vm"
+import { compileConfig } from "./compile.civet"
+
+const result = { YES: "yes", NO: "no", NOT_HANDLED: "not-handled" }
+const desktop = { user: "duo", pid: 123 }
+const packageId = "org.freedesktop.packagekit."
+const modemId = "org.freedesktop.ModemManager1."
+
+async function loadRule(name, spawn = () => { throw new Error("unexpected spawn") })
+  const rules = []
+  const logs = []
+  const source = (await compileConfig(name)).replaceAll("@USER@", desktop.user)
+  runInNewContext(source, {
+    polkit: { Result: result, addRule: (rule) => rules.push(rule), spawn, log: (message) => logs.push(message) }
+  })
+  assert.equal(rules.length, 1)
+  return { rule: rules[0], logs }
+
+test "Firefox receives the same preference names and values", async ->
+  const preferences = []
+  runInNewContext(await compileConfig("firefox"), {
+    pref: (name, value) => preferences.push([name, value])
+  })
+  assert.deepEqual(preferences, [
+    ["dom.w3c_touch_events.enabled", 1],
+    ["browser.shell.checkDefaultBrowser", false]
+  ])
+
+test "only the video group may claim the named sensor action", async ->
+  const { rule } = await loadRule("sensors")
+  const claim = { id: "net.hadess.SensorProxy.claim-sensor" }
+  const video = { isInGroup: (group) => group === "video" }
+  assert.equal(rule(claim, video), result.YES)
+  assert.equal(rule(claim, { isInGroup: () => false }), undefined)
+  assert.equal(rule({ id: "net.hadess.SensorProxy.other" }, video), undefined)
+
+test "the desktop user's ModemManager decisions stay scoped to the existing actions", async ->
+  const { rule } = await loadRule("modemmanager")
+  const granted = ["Device.Control", "Voice", "Messaging", "Contacts", "USSD", "CellBroadcast", "Time"]
+  for action of granted
+    assert.equal(rule({ id: modemId + action }, desktop), result.YES)
+    assert.equal(rule({ id: modemId + action }, { user: "other" }), result.NOT_HANDLED)
+  for action of ["Control", "Firmware", "Location", "Voice.More"]
+    assert.equal(rule({ id: modemId + action }, desktop), result.NOT_HANDLED)
+
+test "PackageKit installation and refresh retain their desktop user requirement", async ->
+  const { rule } = await loadRule("packagekit")
+  for action of ["package-install", "system-sources-refresh"]
+    assert.equal(rule({ id: packageId + action }, desktop), result.YES)
+    assert.equal(rule({ id: packageId + action }, { user: "other" }), result.NOT_HANDLED)
+  for action of ["package-install-untrusted", "system-software-update", "repo-enable"]
+    assert.equal(rule({ id: packageId + action }, desktop), result.NOT_HANDLED)
+
+test "PackageKit removal forwards the package IDs and fails closed without confirmation", async ->
+  const calls = []
+  let reply = "yes\n"
+  const { rule, logs } = await loadRule("packagekit", (args) =>
+    calls.push(Array.from(args))
+    if reply === null
+      throw new Error("helper unavailable")
+    return reply
+  )
+  const remove = {
+    id: packageId + "package-remove",
+    lookup: (key) => key === "package-ids" ? "example;1;arm64;stable" : null
+  }
+  assert.equal(rule(remove, { user: "other" }), result.NOT_HANDLED)
+  assert.equal(calls.length, 0)
+  assert.equal(rule(remove, desktop), result.YES)
+  assert.deepEqual(calls[0], [
+    "/usr/local/lib/duo2/duo2-polkit-confirm", "remove-packages", "123", "example;1;arm64;stable"
+  ])
+  reply = "no"
+  assert.equal(rule(remove, desktop), result.NO)
+  reply = null
+  assert.equal(rule(remove, desktop), result.NO)
+  assert.match(logs[0], /not confirmed/)
+
+test "the compiler accepts only known configuration targets", async ->
+  await assert.rejects(compileConfig("../firefox"), /unknown configuration/)

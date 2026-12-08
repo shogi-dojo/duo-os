@@ -2,8 +2,9 @@
 # .github/workflows/release.yml): dpkg-deb, the repository tools, gpg. amd64:
 # nothing here runs arm64 code (the built binaries come in staged). Pinned to a
 # trixie point release so the archives' bytes do not move under a rebuild.
-FROM debian:trixie
+FROM ruby:4.0.10-slim-trixie
 ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        python3 dpkg-dev xz-utils reprepro gnupg ca-certificates \
+        dpkg-dev xz-utils reprepro gnupg ca-certificates \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
+RUN gem install tomlrb --version 3.0.0 --no-document
