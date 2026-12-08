@@ -1,0 +1,7 @@
+# duo-vm only: the virtio NIC (QEMU's user network, ssh forwarded from the
+# Mac's 127.0.0.1:2222) gets its address by DHCP. The phone has no wired NIC.
+[Match]
+Driver=virtio_net
+
+[Network]
+DHCP=ipv4
