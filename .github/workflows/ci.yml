@@ -38,6 +38,7 @@ jobs:
       py: ${{ steps.c.outputs.py }}
       lint: ${{ steps.c.outputs.lint }}
       touch: ${{ steps.c.outputs.touch }}
+      nim: ${{ steps.c.outputs.nim }}
       netns: ${{ steps.c.outputs.netns }}
       duowc: ${{ steps.c.outputs.duowc }}
       nibfair: ${{ steps.c.outputs.nibfair }}
@@ -103,7 +104,7 @@ jobs:
               for c in ("power", "telephony", "hotspot", "sensors", "android", "maint", "battery",
                         "camera", "video", "devmode", "firewall", "homecrypt", "rootfs", "scripts",
                         "shell/duo-settings", "touch", "shell/duo-shell", "shell/duo-screencast",
-                        "shell/duo-apps", "compositor/duo-wc", "apps/nibfair")
+                        "shell/duo-apps", "compositor/duo-wc", "apps/nibfair", "apps/claude")
           ]
           lint = [
               {"component": c, "advisory": a}
@@ -126,6 +127,7 @@ jobs:
               print("py=" + json.dumps(py), file=out)
               print("lint=" + json.dumps(lint), file=out)
               print("touch=" + json.dumps(hit("touch/")), file=out)
+              print("nim=" + json.dumps(hit("nim/", "apps/claude/")), file=out)
               print("netns=" + json.dumps(hit("firewall/", "hotspot/", "android/firewall.nft")), file=out)
               print("duowc=" + json.dumps(hit("compositor/duo-wc/")), file=out)
               print("nibfair=" + json.dumps(hit("apps/nibfair/")), file=out)
@@ -230,6 +232,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: touch/tests/run.sh
+
+  # duo-os's own Nim code and the tests written in Nim (Nim pinned, checksum checked)
+  nim-tests:
+    needs: changes
+    if: needs.changes.outputs.nim == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      NIM_VERSION: 2.4.2
+      NIM_SHA256: 0ee5b16e81852a956d4fddb4aa44b5958c645c992132fa43be45f489573ee325
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nim
+        run: |
+          curl -sSfL -o /tmp/nim.tar.xz "https://nim-lang.org/download/nim-${NIM_VERSION}-linux_x64.tar.xz"
+          echo "${NIM_SHA256}  /tmp/nim.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/nim.tar.xz -C /tmp
+          echo "/tmp/nim-${NIM_VERSION}/bin" >> "$GITHUB_PATH"
+      - run: nim r --hints:off nim/tests/test_protocol.nim
+      - run: nim r --hints:off apps/claude/tests/test_setup.nim
 
   duo-wc:
     needs: changes

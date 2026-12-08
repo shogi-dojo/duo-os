@@ -1,0 +1,153 @@
+#!/bin/sh
+# duo2-claude-setup: Anthropic's Claude Desktop (Linux beta) and Claude Code
+# (the CLI) from Anthropic's own apt repositories, as their docs describe
+# (code.claude.com/docs/en/desktop-linux, .../setup). Run as root.
+#
+#   duo2-claude-setup install     add both repositories, install both packages
+#   duo2-claude-setup remove      remove both packages and repositories
+#   duo2-claude-setup status      what is installed, which version
+#
+# Both repositories are signed by one key; it is fetched and refused unless
+# its only fingerprint is the one the docs publish (KEY_FPR). The key goes to
+# the paths the docs use, so the desktop package's own repository set-up
+# (it writes the same entry) finds what it expects and adds nothing twice.
+# Neither updates itself when installed from apt: `sudo apt upgrade`.
+set -eu
+
+KEY_URL=https://downloads.claude.ai/claude-desktop/key.asc
+KEY_FPR=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
+DESKTOP_KEY=/usr/share/keyrings/claude-desktop-archive-keyring.asc
+DESKTOP_LIST=/etc/apt/sources.list.d/claude-desktop.list
+DESKTOP_REPO="deb [arch=amd64,arm64 signed-by=$DESKTOP_KEY] https://downloads.claude.ai/claude-desktop/apt/stable stable main"
+CLI_KEY=/etc/apt/keyrings/claude-code.asc
+CLI_LIST=/etc/apt/sources.list.d/claude-code.list
+CLI_REPO="deb [signed-by=$CLI_KEY] https://downloads.claude.ai/claude-code/apt/stable stable main"
+PACKAGES="claude-desktop claude-code"
+# Of claude-desktop's recommends, only what works here: the Claude Code
+# sandbox (bubblewrap, socat), ssh, sound, the sign-in keyring. Not the rest:
+# QEMU and virtiofsd are for Cowork's VM, which needs KVM (the Duo 2 has
+# none: Linux runs at EL1 under the WOA UEFI), and no tray for app indicators.
+WANTED="bubblewrap socat openssh-client ca-certificates libasound2t64 gnome-keyring"
+LAUNCHER=/usr/local/share/applications/claude-code.desktop
+WRAPPER=/usr/local/bin/claude-desktop
+
+# The fingerprints in `gpg --show-keys --with-colons` output (stdin) are
+# exactly KEY_FPR: one primary key, no other. Subkeys print fpr lines too, so
+# only the fpr right after a pub line counts as a key's; any second pub fails.
+key_is_anthropics() {
+    awk -F: -v want="$KEY_FPR" '
+        $1 == "pub" { pubs++; expect = 1; next }
+        $1 == "fpr" && expect { if ($10 != want) bad = 1; expect = 0 }
+        END { exit !(pubs == 1 && !bad && !expect) }'
+}
+
+fetch_key() {
+    tmp=$(mktemp)
+    trap 'rm -f "$tmp"' EXIT
+    curl -fsSL --proto '=https' -o "$tmp" "$KEY_URL"
+    if ! gpg --show-keys --with-colons "$tmp" 2>/dev/null | key_is_anthropics; then
+        echo "duo2-claude-setup: $KEY_URL is not the key the docs publish ($KEY_FPR); nothing changed" >&2
+        exit 1
+    fi
+    install -d -m 0755 "$(dirname "$DESKTOP_KEY")" "$(dirname "$CLI_KEY")"
+    install -m 0644 "$tmp" "$DESKTOP_KEY"
+    install -m 0644 "$tmp" "$CLI_KEY"
+}
+
+# apt-get update fails when any configured repository does (an unreachable
+# mirror, a project repository not published yet); what this needs is checked
+# by the install that follows, which fails with a clear message on its own.
+refresh() {
+    apt-get update -q || echo "duo2-claude-setup: some package lists did not update (above); going on" >&2
+}
+
+# What the docs list as prerequisites (an OpenDuo image has gpg, not curl).
+prerequisites() {
+    missing=
+    command -v curl >/dev/null || missing="$missing curl"
+    command -v gpg >/dev/null || missing="$missing gnupg"
+    [ -z "$missing" ] && return 0
+    refresh
+    # shellcheck disable=SC2086
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends $missing
+}
+
+install_all() {
+    prerequisites
+    fetch_key
+    printf '%s\n' "$DESKTOP_REPO" >"$DESKTOP_LIST"
+    printf '%s\n' "$CLI_REPO" >"$CLI_LIST"
+    refresh
+    # shellcheck disable=SC2086 # the splitting is the point
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends $PACKAGES $WANTED
+    launcher
+    wrapper
+}
+
+# Claude Code in the app grid: a terminal (foot, the image's) running it.
+# Claude Desktop brings its own launcher (com.anthropic.Claude.desktop).
+launcher() {
+    install -d -m 0755 "$(dirname "$LAUNCHER")"
+    cat >"$LAUNCHER" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Claude Code
+Comment=Claude Code, Anthropic's coding agent, in a terminal
+Exec=foot --app-id=claude-code --title="Claude Code" claude
+Icon=claude-desktop
+Terminal=false
+Categories=Development;
+StartupWMClass=claude-code
+EOF
+}
+
+# Claude Desktop as duo-wc needs it. Its launcher runs `claude-desktop` by
+# name, and /usr/local/bin comes first in PATH, so this wrapper starts it, and
+# apt upgrades leave it alone. Electron picks X11 by default and on an unknown
+# desktop keeps secrets in plain text (backend basic_text, no saved sign-in):
+# native Wayland (sharp at scale 2.5, the on-screen keyboard as an input
+# method), the session's GNOME Keyring.
+wrapper() {
+    install -d -m 0755 "$(dirname "$WRAPPER")"
+    cat >"$WRAPPER" <<'EOF'
+#!/bin/sh
+# duo2-claude-setup: Claude Desktop on duo-wc (native Wayland, GNOME Keyring).
+exec /usr/bin/claude-desktop --ozone-platform=wayland --enable-wayland-ime --wayland-text-input-version=3 --password-store=gnome-libsecret "$@"
+EOF
+    chmod 0755 "$WRAPPER"
+}
+
+remove_all() {
+    # shellcheck disable=SC2086
+    DEBIAN_FRONTEND=noninteractive apt-get remove -y -q $PACKAGES || true
+    rm -f "$DESKTOP_LIST" "$CLI_LIST" "$DESKTOP_KEY" "$CLI_KEY" "$LAUNCHER" "$WRAPPER"
+}
+
+status() {
+    for p in $PACKAGES; do
+        v=$(dpkg-query -W -f '${db:Status-Abbrev} ${Version}' "$p" 2>/dev/null || true)
+        case $v in
+        ii*) echo "$p: ${v#ii }" ;;
+        *) echo "$p: not installed" ;;
+        esac
+    done
+}
+
+# Sourced by the tests (DUO2_CLAUDE_SETUP_LIB=1): the functions only.
+[ "${DUO2_CLAUDE_SETUP_LIB:-}" = 1 ] && return 0
+
+case "${1:-}" in
+install | remove)
+    [ "$(id -u)" = 0 ] || {
+        echo "duo2-claude-setup: run as root (sudo)" >&2
+        exit 1
+    }
+    "${1}_all"
+    status
+    ;;
+status) status ;;
+*)
+    echo "usage: duo2-claude-setup install|remove|status" >&2
+    exit 2
+    ;;
+esac
