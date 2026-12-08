@@ -70,7 +70,7 @@ panel the app grid or the dock launched them from (duo-wc's
 | `91_duo2-os-apps.gschema.override` | `/usr/share/glib-2.0/schemas/` | GNOME Software and weather defaults |
 | `software/50-duo2-packagekit.rules` | `/etc/polkit-1/rules.d/` | PackageKit for the desktop user |
 | `software/deployment-featured.ini`, `works-on-duo.txt` -> `works-on-duo.xml` | `/etc/xdg/gnome-software/`, `/usr/share/swcatalog/xml/` | "Works well on the Duo" |
-| `touch-apps.py` | (tool) | lists the apps an AppStream catalogue marks touch + small screen |
+| `touch-apps.rb` | (tool) | lists the apps an AppStream catalogue marks touch + small screen |
 
 `install.sh` installs the packages and runs `install-files.sh` on the phone
 over the network; the image runs the same `install-files.sh`
@@ -167,14 +167,14 @@ turn it off (Load mpv configuration file).
   app; `software/gen-featured.rb` turns it into AppStream merge components
   (both id forms, Debian's `.desktop` suffix and Flathub's without).
   After editing the list, regenerate the catalog from the repository root
-  with Ruby 3.3 or newer.
+  with the latest stable Ruby 4.0 release.
 
   ```sh
   cd shell/duo-apps/software
   ./gen-featured.rb works-on-duo.txt > works-on-duo.xml.tmp && mv works-on-duo.xml.tmp works-on-duo.xml
   ```
 
-  The candidates come from `touch-apps.py`. Debian trixie arm64 has 79 apps
+  The candidates come from `touch-apps.rb`. Debian trixie arm64 has 79 apps
   declaring touch and a display of at most 420 px. Flathub's aarch64 catalogue has 412.
 - Verified: the Explore page at 538 px, the section, search, and GNOME
   Sudoku installed (Debian package, 16 s, the polkit rule granted it) and
