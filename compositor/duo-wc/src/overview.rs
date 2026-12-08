@@ -61,6 +61,12 @@ pub const TAP_SLOP: f64 = 12.0;
 /// How far up a card must be swiped to close its window (or this share of its
 /// height, whichever is less).
 pub const CLOSE_DISTANCE: f64 = 90.0;
+
+/// A card flicked up at least this fast (logical px per ms) closes its
+/// window once it has come [`CLOSE_FLING_MIN`] up, however short the swipe.
+pub const CLOSE_FLING_PX_PER_MS: f64 = 0.8;
+/// How far up a flicked card must have come to close.
+pub const CLOSE_FLING_MIN: f64 = 24.0;
 const CLOSE_SHARE: f64 = 0.35;
 
 /// The most columns a panel's grid has.
@@ -415,13 +421,15 @@ pub enum Release {
 }
 
 /// The verdict when a finger lets go of a card: `drag` is what the finger
-/// was doing, `(dx, dy)` how far it went, `thumb_h` the card's height.
-pub fn release(drag: Drag, dx: f64, dy: f64, thumb_h: f64) -> Release {
+/// was doing, `(dx, dy)` how far it went, `thumb_h` the card's height,
+/// `up_speed` how fast it was going up (px/ms) as it let go.
+pub fn release(drag: Drag, dx: f64, dy: f64, thumb_h: f64, up_speed: f64) -> Release {
     match drag {
         Drag::Pending => Release::Activate,
         Drag::Dismiss => {
             let needed = CLOSE_DISTANCE.min(thumb_h * CLOSE_SHARE);
-            if -dy >= needed {
+            let flicked = up_speed >= CLOSE_FLING_PX_PER_MS && -dy >= CLOSE_FLING_MIN;
+            if -dy >= needed || flicked {
                 Release::Close
             } else {
                 Release::SnapBack
@@ -653,18 +661,21 @@ mod tests {
     #[test]
     fn letting_go() {
         // A tap.
-        assert_eq!(release(Drag::Pending, 1.0, 1.0, 300.0), Release::Activate);
+        assert_eq!(release(Drag::Pending, 1.0, 1.0, 300.0, 0.0), Release::Activate);
         // Swiped up far enough, and not; a small card needs less.
-        assert_eq!(release(Drag::Dismiss, 0.0, -100.0, 300.0), Release::Close);
-        assert_eq!(release(Drag::Dismiss, 0.0, -50.0, 300.0), Release::SnapBack);
-        assert_eq!(release(Drag::Dismiss, 0.0, -60.0, 150.0), Release::Close);
+        assert_eq!(release(Drag::Dismiss, 0.0, -100.0, 300.0, 0.0), Release::Close);
+        assert_eq!(release(Drag::Dismiss, 0.0, -50.0, 300.0, 0.0), Release::SnapBack);
+        // A flick closes from a short swipe, but not from a twitch.
+        assert_eq!(release(Drag::Dismiss, 0.0, -50.0, 300.0, CLOSE_FLING_PX_PER_MS), Release::Close);
+        assert_eq!(release(Drag::Dismiss, 0.0, -10.0, 300.0, 3.0), Release::SnapBack);
+        assert_eq!(release(Drag::Dismiss, 0.0, -60.0, 150.0, 0.0), Release::Close);
         // Down is not a dismissal.
-        assert_eq!(release(Drag::Dismiss, 0.0, 200.0, 300.0), Release::SnapBack);
+        assert_eq!(release(Drag::Dismiss, 0.0, 200.0, 300.0, 0.0), Release::SnapBack);
         // Carried: dropped on the target under the finger; picked up and
         // put back: nothing.
-        assert_eq!(release(Drag::Carry, 200.0, 0.0, 300.0), Release::Drop);
-        assert_eq!(release(Drag::Lifted, 0.0, -250.0, 300.0), Release::Drop);
-        assert_eq!(release(Drag::Lifted, 2.0, 3.0, 300.0), Release::SnapBack);
+        assert_eq!(release(Drag::Carry, 200.0, 0.0, 300.0, 0.0), Release::Drop);
+        assert_eq!(release(Drag::Lifted, 0.0, -250.0, 300.0, 0.0), Release::Drop);
+        assert_eq!(release(Drag::Lifted, 2.0, 3.0, 300.0, 0.0), Release::SnapBack);
     }
 
     #[test]
@@ -788,7 +799,7 @@ mod tests {
                 crate::stitch::lift(Some(&hinge), &rects, Some(lower), at, 0, false, &stitch),
                 crate::stitch::Lift::DownOpen(_)
             ));
-            assert_eq!(release(drag, 0.0, at.1 - start.1, 290.0), Release::Drop);
+            assert_eq!(release(drag, 0.0, at.1 - start.1, 290.0, 0.0), Release::Drop);
             // A finger down on the upper panel's bottom edge right after
             // goes on with it.
             let lifted = crate::stitch::Contact { panel: lower, at, time: 0 };
@@ -819,7 +830,7 @@ mod tests {
 
             // A swipe up on the upper panel still closes, at its top edge too.
             assert!(!dismiss_goes_across(Drag::Dismiss, Some(Dir::Down), 5.0, 56.0));
-            assert_eq!(release(Drag::Dismiss, 0.0, -120.0, 290.0), Release::Close);
+            assert_eq!(release(Drag::Dismiss, 0.0, -120.0, 290.0, 0.0), Release::Close);
         }
     }
 
