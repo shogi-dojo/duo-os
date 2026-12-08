@@ -33,6 +33,10 @@
 //! loses the focus (the keyboard is gone before the wait ends), a tap into a
 //! field makes them answer, and a terminal is never watched.
 
+use smithay::reexports::wayland_protocols::wp::text_input::zv3::server::zwp_text_input_v3::{
+    ContentHint, ContentPurpose,
+};
+
 /// How long an app has to answer a tap (ms): a tap into a field makes it
 /// send its new cursor at once (a frame or two).
 pub const ANSWER_MS: u64 = 350;
@@ -55,13 +59,25 @@ pub fn off_the_cursor(cursor: Option<(i32, i32, i32, i32)>, tap: (f64, f64)) -> 
 }
 
 /// Whether a text input's state is a text field: a caret (a cursor
-/// rectangle with a height) or some text around it. Qt keeps its text
+/// rectangle with a height), some text around it, or a content type that
+/// says what the field is for (`typed`: a purpose other than normal, or
+/// hints). Chrome (158, 2026-12-08) enables its text input for a field with
+/// only that: `set_content_type(0, email)` or `(auto-capitalization, normal)`,
+/// never a caret or text. Qt keeps its text
 /// input enabled for a whole web view: on a touch anywhere it commits it
 /// with no caret at all, or a zero-height one at the view's corner and no
 /// text (measured with Angelfish, 2026-11-08): that is no field, and the
 /// keyboard is put away at once, before it even shows.
-pub fn is_field(cursor: Option<(i32, i32, i32, i32)>, text_len: Option<usize>) -> bool {
-    cursor.map(|c| c.3 > 0).unwrap_or(false) || text_len.unwrap_or(0) > 0
+pub fn is_field(cursor: Option<(i32, i32, i32, i32)>, text_len: Option<usize>, typed: bool) -> bool {
+    cursor.map(|c| c.3 > 0).unwrap_or(false) || text_len.unwrap_or(0) > 0 || typed
+}
+
+/// Whether a content type says what a field is for: a purpose other than
+/// normal (or terminal, which is never a field for this), or any hint.
+/// Angelfish says no content type for its whole-page text input.
+pub fn says_what_field(purpose: Option<ContentPurpose>, hint: Option<ContentHint>) -> bool {
+    purpose.is_some_and(|p| p != ContentPurpose::Normal && p != ContentPurpose::Terminal)
+        || hint.is_some_and(|h| !h.is_empty())
 }
 
 /// Whether a tap is watched: the keyboard is up, the app's text input is
@@ -87,15 +103,31 @@ mod tests {
     }
 
     #[test]
+    fn a_content_type_can_say_it_is_a_field() {
+        // Chrome 158: an email field; a text field (auto-capitalization).
+        assert!(says_what_field(Some(ContentPurpose::Email), Some(ContentHint::empty())));
+        assert!(says_what_field(Some(ContentPurpose::Normal), Some(ContentHint::AutoCapitalization)));
+        // A plain normal field with no hints, a terminal, nothing said: no.
+        assert!(!says_what_field(Some(ContentPurpose::Normal), Some(ContentHint::empty())));
+        assert!(!says_what_field(Some(ContentPurpose::Terminal), Some(ContentHint::empty())));
+        assert!(!says_what_field(None, None));
+    }
+
+    #[test]
     fn a_caret_or_text_is_a_field() {
         // Angelfish, a touch on the page: a bare commit (nothing said), or
         // a zero-height cursor at the corner with no text.
-        assert!(!is_field(None, None));
-        assert!(!is_field(Some((0, 46, 0, 0)), Some(0)));
+        // It says no content type there (measured again 2026-12-08).
+        assert!(!is_field(None, None, false));
+        assert!(!is_field(Some((0, 46, 0, 0)), Some(0), false));
         // Its field: the caret.
-        assert!(is_field(Some((12, 357, 1, 33)), Some(0)));
+        assert!(is_field(Some((12, 357, 1, 33)), Some(0), false));
         // GTK / a field with text in it before the caret is told.
-        assert!(is_field(None, Some(3)));
+        assert!(is_field(None, Some(3), false));
+        // Chrome 158: no caret, no text, only what the field is for (an
+        // email field, a text field with hints); a zero cursor too.
+        assert!(is_field(None, None, true));
+        assert!(is_field(Some((0, 0, 0, 0)), None, true));
     }
 
     #[test]
