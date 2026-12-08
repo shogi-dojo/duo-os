@@ -22,6 +22,10 @@ and the target brightness without writing the backlight.
 root image, and `sensors/install-brightness.sh`. The policy and packet fixtures
 replay synthetic inputs derived from the previous Python implementation.
 
+`duo2-ssc list`, `watch`, and `wait` use the same SSC client.
+`make ssc-arm64` builds the diagnostic and readiness command for the sensor
+package and the network installers.
+
 ## External display over USB-C (DisplayPort alt mode)
 
 Wired in, tried by the kernel side only as far as the notes say: the code

@@ -31,12 +31,13 @@ for d in "$R/out/duo2-sensors-bin/usr/local/bin" "$R/out/duo2-sensors/sensors/re
     [ -d "$d" ] || { echo "missing $d: run scripts/build-sensors.sh and scripts/build-sensors-runtime.sh" >&2; exit 1; }
 done
 
+make -s -C "$R" ssc-arm64
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/bin" "$stage/qcom" "$stage/posed" "$stage/dist"
 cp -a "$R/out/duo2-sensors-bin/." "$stage/bin/"
 cp -a "$R/out/duo2-sensors/." "$stage/qcom/"
-cp -a "$R/sensors/duo-posed/duo-posed" "$R/sensors/duo-posed/duo2-ssc" \
+cp -a "$R/sensors/duo-posed/duo-posed" "$R/sensors/duo-posed/out/duo2-ssc" \
       "$R/sensors/duo-posed/duo2_ssc.py" "$R/sensors/duo-posed/posepolicy.py" "$stage/posed/"
 cp -a "$R/sensors/dist/." "$stage/dist/"
 npm --prefix "$R/civet" run --silent compile -- sensors "$stage/dist/50-duo2-sensors.rules"

@@ -18,6 +18,7 @@ const
 
   MsgAttrReq* = 1'u32
   MsgAttrEvent* = 128'u32
+  MsgErrorEvent* = 130'u32
   MsgSuidReq* = 512'u32
   MsgSuidEvent* = 768'u32
   MsgStdSensorConfig* = 513'u32

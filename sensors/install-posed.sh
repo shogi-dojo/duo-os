@@ -13,9 +13,10 @@
 set -euo pipefail
 R=$(cd "$(dirname "$0")/.." && pwd)
 . "$R/scripts/lib/remote.sh"
+make -s -C "$R" ssc-arm64
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-cp -a "$R/sensors/duo-posed/duo-posed" "$R/sensors/duo-posed/duo2-ssc" \
+cp -a "$R/sensors/duo-posed/duo-posed" "$R/sensors/duo-posed/out/duo2-ssc" \
       "$R/sensors/duo-posed/duo2_ssc.py" "$R/sensors/duo-posed/posepolicy.py" \
       "$R/sensors/tools/duo2-sensors-mode" "$R/sensors/tools/duo2-pose-check" \
       "$R/sensors/dist/duo-posed.conf" "$R/sensors/dist/duo-posed.service" "$stage/"

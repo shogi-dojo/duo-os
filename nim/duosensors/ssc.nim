@@ -168,9 +168,9 @@ proc waitEvent(client: Client, suid: Suid, id: uint32, until: MonoTime): Option[
         return some(event)
       saved.add(event)
 
-proc lookup*(client: Client, dataType: string): seq[Suid] =
+proc lookup*(client: Client, dataType: string, eventTimeoutMs = -1): seq[Suid] =
   discard client.request(LookupSuid, MsgSuidReq, lookupPayload(dataType))
-  let until = deadline(client.timeoutMs)
+  let until = deadline(if eventTimeoutMs < 0: client.timeoutMs else: eventTimeoutMs)
   while getMonoTime() < until:
     let event = client.waitEvent(LookupSuid, MsgSuidEvent, until)
     if event.isNone:
@@ -190,13 +190,24 @@ proc sensors*(client: Client, dataType: string): seq[Sensor] =
   for suid in client.lookup(dataType):
     result.add(Sensor(suid: suid, attrs: client.attributes(suid)))
 
+proc attribute*(sensor: Sensor, number: int): Option[AttributeValue] =
+  let values = sensor.attrs.getOrDefault(number)
+  if values.len > 0:
+    return some(values[0])
+
+proc textAttribute*(sensor: Sensor, number: int, fallback = "?"): string =
+  let value = sensor.attribute(number)
+  if value.isSome and value.get().kind == attrText:
+    value.get().text
+  else:
+    fallback
+
 proc name*(sensor: Sensor): string =
-  let values = sensor.attrs.getOrDefault(AttrName)
-  if values.len > 0 and values[0].kind == attrText: values[0].text else: "?"
+  sensor.textAttribute(AttrName)
 
 proc isStreaming*(sensor: Sensor): bool =
-  let values = sensor.attrs.getOrDefault(AttrStreamType)
-  values.len > 0 and values[0].kind == attrInteger and values[0].integer == 0
+  let value = sensor.attribute(AttrStreamType)
+  value.isSome and value.get().kind == attrInteger and value.get().integer == 0
 
 proc enable*(client: Client, sensor: Sensor, rateHz = 10.0'f32,
              batchPeriod = none(uint64), wakeup = false) =

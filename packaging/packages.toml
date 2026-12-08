@@ -184,7 +184,7 @@ enable = ["hexagonrpcd.service", "duo-posed.service", "duo-brightness.service"]
 restart = ["duo-posed.service", "duo-brightness.service"]
 check = ["/usr/local/bin/hexagonrpcd", "/usr/local/bin/duo-posed", "/usr/local/bin/duo-brightness",
          "/etc/systemd/system/duo-posed.service", "enabled:duo-posed.service",
-         "enabled:duo-brightness.service"]
+         "/usr/local/bin/duo2-ssc", "enabled:duo-brightness.service"]
 
 [package.openduo-touch-surface-duo2]
 component = "touch"
