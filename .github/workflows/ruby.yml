@@ -1,0 +1,27 @@
+name: Ruby checks
+
+on:
+  pull_request:
+    paths:
+      - 'shell/duo-apps/**'
+      - '.github/workflows/ruby.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'shell/duo-apps/**'
+      - '.github/workflows/ruby.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ruby-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - run: ruby -c shell/duo-apps/software/gen-featured.rb
+      - run: ruby shell/duo-apps/tests/test_gen_featured.rb

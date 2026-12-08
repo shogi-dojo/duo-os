@@ -39,7 +39,6 @@ jobs:
       lint: ${{ steps.c.outputs.lint }}
       touch: ${{ steps.c.outputs.touch }}
       nim: ${{ steps.c.outputs.nim }}
-      ruby: ${{ steps.c.outputs.ruby }}
       netns: ${{ steps.c.outputs.netns }}
       duowc: ${{ steps.c.outputs.duowc }}
       nibfair: ${{ steps.c.outputs.nibfair }}
@@ -128,7 +127,6 @@ jobs:
               print("py=" + json.dumps(py), file=out)
               print("lint=" + json.dumps(lint), file=out)
               print("touch=" + json.dumps(hit("touch/")), file=out)
-              print("ruby=" + json.dumps(hit("shell/duo-apps/")), file=out)
               print("nim=" + json.dumps(hit("nim/", "apps/claude/")), file=out)
               print("netns=" + json.dumps(hit("firewall/", "hotspot/", "android/firewall.nft")), file=out)
               print("duowc=" + json.dumps(hit("compositor/duo-wc/")), file=out)
@@ -166,18 +164,6 @@ jobs:
           [ -n "$list" ] || { echo "nothing to check"; exit 0; }
           # shellcheck disable=SC2086
           python3 -I scripts/check-personal-data $list
-
-  ruby-tests:
-    needs: changes
-    if: needs.changes.outputs.ruby == 'true'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.3"
-      - run: ruby -c shell/duo-apps/software/gen-featured.rb
-      - run: ruby shell/duo-apps/tests/test_gen_featured.rb
 
   python-tests:
     needs: changes
