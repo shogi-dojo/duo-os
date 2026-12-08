@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import std/[json, options, os, strutils, unittest]
-import ../duosensors/[ssc, ssc_diagnostic]
+import ../duosensors/[protobuf, ssc, ssc_diagnostic]
 
 const Fixture = currentSourcePath().parentDir() / "fixtures" / "ssc_packets.json"
 let packets = parseFile(Fixture)
@@ -61,3 +61,8 @@ suite "SSC diagnostic commands":
     check describeEvent(SensorEvent(id: MsgDeviceOrientEvent, payload: "\x08\x02")) == "device orientation 2"
     check describeEvent(SensorEvent(id: MsgPhysicalConfigEvent, payload: "\x0d\x00\x00\x80\x40")) ==
       "physical config: rate [4.0]"
+
+  test "registry groups decode nested, signed, and string values":
+    let registry = decode(parseHexStr("1a160a0467726f75520e1a0c0a056c6162656c5a037965731a100a036f666668ffffffffffffffffff01"))
+    check registryLines(registry) == @["  grou:", "    label = 'yes'", "  off = -1"]
+    check parseArguments(["registry", "group.config"]).command == readRegistry

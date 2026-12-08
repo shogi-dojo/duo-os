@@ -23,7 +23,7 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 
 ### Sensors
 
-- Run automatic brightness and the `duo2-ssc` sensor diagnostic through the native Nim SSC client.
+- Run the posture daemon, automatic brightness, and sensor diagnostics through the native Nim SSC client.
 
 ### Status bar
 - Compositor: a window spanning both panels ends above the on-screen

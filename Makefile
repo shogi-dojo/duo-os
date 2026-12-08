@@ -82,7 +82,7 @@ $(SIMCTL): nim/duo_simctl.nim nim/duosim/protocol.nim nim/duosensors/posture_pol
 sim: $(SIMCTL)
 	$(SIMCTL) $(CMD)
 
-.PHONY: brightness-arm64 ssc-arm64
+.PHONY: brightness-arm64 ssc-arm64 posed-arm64
 brightness-arm64: sensors/duo-brightness/out/duo-brightness
 
 sensors/duo-brightness/out/duo-brightness: nim/duo_brightness.nim $(wildcard nim/duosensors/*.nim) sensors/build-native.rb build/nim-arm64/Dockerfile
@@ -92,6 +92,11 @@ ssc-arm64: sensors/duo-posed/out/duo2-ssc
 
 sensors/duo-posed/out/duo2-ssc: nim/duo2_ssc.nim $(wildcard nim/duosensors/*.nim) sensors/build-native.rb build/nim-arm64/Dockerfile
 	sensors/build-native.rb duo2-ssc
+
+posed-arm64: sensors/duo-posed/out/duo-posed
+
+sensors/duo-posed/out/duo-posed: nim/duo_posed.nim $(wildcard nim/duosensors/*.nim) sensors/build-native.rb build/nim-arm64/Dockerfile
+	sensors/build-native.rb duo-posed
 
 panel-cmds:
 	@mkdir -p out-host

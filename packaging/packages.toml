@@ -179,7 +179,7 @@ summary = "OpenDuo's sensor stack for the Surface Duo 2 (the free half)"
 description = """hexagonrpcd (patched), libssc and iio-sensor-proxy 3.9 for the sensor DSP,
 the posture daemon (duo-posed) and automatic brightness (duo-brightness).
 The DSP's own libraries come from the owner's phone (a post-install step)."""
-depends = ["python3", "libprotobuf-c1", "polkitd", "libglib2.0-0t64", "libgudev-1.0-0", "systemd"]
+depends = ["libprotobuf-c1", "polkitd", "libglib2.0-0t64", "libgudev-1.0-0", "systemd"]
 enable = ["hexagonrpcd.service", "duo-posed.service", "duo-brightness.service"]
 restart = ["duo-posed.service", "duo-brightness.service"]
 check = ["/usr/local/bin/hexagonrpcd", "/usr/local/bin/duo-posed", "/usr/local/bin/duo-brightness",

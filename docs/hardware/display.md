@@ -24,7 +24,10 @@ replay synthetic inputs derived from the previous Python implementation.
 
 `duo2-ssc list`, `watch`, and `wait` use the same SSC client.
 `make ssc-arm64` builds the diagnostic and readiness command for the sensor
-package and the network installers.
+package and network installers. `duo2-ssc registry GROUP` reads a DSP registry group.
+
+`make posed-arm64` builds the posture service. Its `--fake` input remains compatible
+with duo-vm. The daemon still publishes touch geometry through `/run/duo-posed/touch`.
 
 ## External display over USB-C (DisplayPort alt mode)
 

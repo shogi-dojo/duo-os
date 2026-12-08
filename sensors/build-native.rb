@@ -5,7 +5,8 @@ require "fileutils"
 name = ARGV.fetch(0)
 directory, source = {
   "duo-brightness" => ["duo-brightness", "duo_brightness.nim"],
-  "duo2-ssc" => ["duo-posed", "duo2_ssc.nim"]
+  "duo2-ssc" => ["duo-posed", "duo2_ssc.nim"],
+  "duo-posed" => ["duo-posed", "duo_posed.nim"]
 }.fetch(name)
 repo = File.expand_path("..", __dir__)
 output = File.join(__dir__, directory, "out")

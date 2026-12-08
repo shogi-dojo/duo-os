@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import std/[json, options, os, tables, unittest]
-import ../duosensors/posture_policy
+import ../duosensors/[posture_observations, posture_policy]
 
 const Fixture = currentSourcePath().parentDir() / "fixtures" / "posture_policy.json"
 let trace = parseFile(Fixture)
@@ -120,3 +120,25 @@ suite "Posture policy":
     check not freshSession(seen, 1)
     check freshSession(seen, 2)
     check not freshSession(seen, 2)
+
+  test "ignore zeroed firmware telemetry and wait for a real hinge angle":
+    var readings: Readings
+    check readings.postureSample([0'f32, 0, 0, 0, 0, 0]).len == 0
+    check readings.posture.len == 0
+    check readings.postureSample([0'f32, 1, 2, 0, 0, 0]) ==
+      "posture closed (hinge 0) before any hinge angle: held"
+    discard readings.hingeSample(179.0, false)
+    check readings.posture.len == 0
+    discard readings.postureSample([5'f32, 1, 2, 0, 0, 179])
+    check readings.posture == "open_dpm"
+
+  test "the hinge stands in for a silent posture sensor until it reports":
+    var readings: Readings
+    discard readings.hingeSample(5.0, false)
+    check readings.posture == "closed"
+    discard readings.hingeSample(80.0, false)
+    check readings.posture == "open_dpm"
+    discard readings.setPosture(1)
+    check readings.posture == "peek_right"
+    discard readings.hingeSample(5.0, false)
+    check readings.posture == "peek_right"

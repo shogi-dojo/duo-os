@@ -10,6 +10,7 @@ Usage:
   duo2-ssc list [-v | --verbose] [TYPE ...]
   duo2-ssc watch [-r HZ | --rate HZ] [-t SECS | --time SECS] TYPE[:N] ...
   duo2-ssc wait [-t SECS | --time SECS] TYPE ...
+  duo2-ssc registry GROUP ...
 
 list prints sensors and attributes. watch enables the selected sensors, with
 an optional zero-based index per type. wait polls for all requested types."""
@@ -18,7 +19,7 @@ an optional zero-based index per type. wait polls for all requested types."""
     "pressure", "sar_posture", "fold", "flip", "device_state", "display_state", "facing"]
 
 type
-  Command* = enum showHelp, listSensors, watchSensors, waitSensors
+  Command* = enum showHelp, listSensors, watchSensors, waitSensors, readRegistry
   Arguments* = object
     command*: Command
     verbose*: bool
@@ -57,6 +58,8 @@ proc parseArguments*(args: openArray[string]): Arguments =
   of "wait":
     result.command = waitSensors
     result.seconds = 60.0
+  of "registry":
+    result.command = readRegistry
   else:
     raise newException(ValueError, "unknown command " & args[0])
 
@@ -81,7 +84,7 @@ proc parseArguments*(args: openArray[string]): Arguments =
       result.verbose = true
     of "-r", "--rate", "-t", "--time":
       let isRate = flag in ["-r", "--rate"]
-      if result.command == listSensors or (isRate and result.command != watchSensors):
+      if result.command notin [watchSensors, waitSensors] or (isRate and result.command != watchSensors):
         raise newException(ValueError, "unsupported option " & argument)
       if parts.len == 1:
         if index >= args.len:
@@ -100,7 +103,8 @@ proc parseArguments*(args: openArray[string]): Arguments =
         raise newException(ValueError, "unknown option " & argument)
       result.types.add(argument)
   if result.command != listSensors and result.types.len == 0:
-    raise newException(ValueError, "at least one sensor type is required")
+    let subject = if result.command == readRegistry: "registry group" else: "sensor type"
+    raise newException(ValueError, "at least one " & subject & " is required")
 
 proc parseSelection*(spec: string): SensorSelection =
   let parts = spec.split(':', 1)
@@ -285,6 +289,73 @@ proc waitForSensors(args: Arguments): int =
     sleep(1000)
   return 1
 
+proc registryLines*(data: Message, depth = 0): seq[string] =
+  if depth > 24:
+    raise newException(ValueError, "SSC registry nesting is too deep")
+  let indent = repeat(' ', (depth + 1) * 2)
+  for item in data.nested(3):
+    let name = item.bytesAt(1).strip(chars = {'\0'}, leading = false)
+    var handled = false
+    for field in item:
+      if field.number == 10 and field.kind == lengthDelimited:
+        result.add(indent & name & ":")
+        result.add(registryLines(decode(field.data), depth + 1))
+        handled = true
+        break
+    if handled:
+      continue
+    for field in item:
+      case field.number
+      of 11:
+        if field.kind == lengthDelimited:
+          let value = field.data.strip(chars = {'\0'}, leading = false)
+          result.add(indent & name & " = " & repr(AttributeValue(kind: attrText, text: value), quoted = true))
+          handled = true
+      of 12:
+        let values = item.floatsAt(12)
+        if values.len > 0:
+          result.add(indent & name & " = " & formatFloat(values[0], ffDefault, 6))
+          handled = true
+      of 13:
+        if field.kind != lengthDelimited:
+          result.add(indent & name & " = " & $cast[int64](field.word))
+          handled = true
+      else:
+        discard
+      if handled:
+        break
+    if not handled:
+      result.add(indent & name & " = ?")
+
+proc registry(client: Client, groups: openArray[string]) =
+  const readRequest = 512'u32
+  const readEvent = 514'u32
+  let sensors = client.sensors("registry")
+  if sensors.len == 0:
+    raise newException(CliError, "no registry sensor")
+  for group in groups:
+    if interrupted != 0:
+      break
+    var query: string
+    query.addBytes(1, group)
+    discard client.request(sensors[0].suid, readRequest, query)
+    let endTime = clock() + 4.0
+    var got = false
+    while clock() < endTime and not got and interrupted == 0:
+      for event in client.events(500):
+        if event.suid == sensors[0].suid and event.id == readEvent:
+          let reply = decode(event.payload)
+          let name = reply.bytesAt(1).strip(chars = {'\0'}, leading = false)
+          if name.len > 0 and name != group:
+            continue
+          echo group, ":"
+          for line in registryLines(decode(reply.bytesAt(2))):
+            echo line
+          got = true
+          break
+    if not got and interrupted == 0:
+      echo group, ": no answer"
+
 proc runDiagnostic*(argv: openArray[string]): int =
   var args: Arguments
   try:
@@ -307,5 +378,7 @@ proc runDiagnostic*(argv: openArray[string]): int =
     client.list(args)
   of watchSensors:
     client.watch(args)
+  of readRegistry:
+    client.registry(args.types)
   else:
     discard
