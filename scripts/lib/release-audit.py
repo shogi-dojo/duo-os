@@ -3,7 +3,7 @@
 
     release-audit.py ROOTFS.tar ESP.tar USER [ALLOWED...]
 
-ROOTFS.tar is the root file system (scripts/filter-export.py), ESP.tar what
+ROOTFS.tar is the root file system (nim/filter_export.nim), ESP.tar what
 the kernel package put on the ESP. Fails (exit 1, every problem listed) when
 the image carries what may not be redistributed or what is personal, or when
 it is not set up the way a published image must be:

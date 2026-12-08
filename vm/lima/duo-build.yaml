@@ -39,6 +39,15 @@ provision:
       python3-venv python3-pip device-tree-compiler dosfstools mtools e2fsprogs \
       fdisk parted debootstrap qemu-utils docker.io docker-cli docker-buildx shellcheck \
       clang lld llvm pkg-config sudo
+    # Debian trixie does not ship Nim on arm64.
+    if [ ! -x /opt/nim-2.4.2/bin/nim ]; then
+        nim_stage=$(mktemp -d)
+        trap 'rm -rf "$nim_stage"' EXIT
+        curl -fsSL https://nim-lang.org/download/nim-2.4.2-linux_arm64.tar.xz -o "$nim_stage/nim.tar.xz"
+        printf '%s  %s\n' 58e86d84e679d003ec04320b2411cd10aefd942132f9eaf6c583012b22be3595 "$nim_stage/nim.tar.xz" | sha256sum -c -
+        tar -xJf "$nim_stage/nim.tar.xz" -C /opt
+    fi
+    ln -sfn /opt/nim-2.4.2/bin/nim /usr/local/bin/nim
     usermod -aG docker "{{.User}}"
     systemctl enable --now docker
     install -d -o "{{.User}}" -g "{{.User}}" /work

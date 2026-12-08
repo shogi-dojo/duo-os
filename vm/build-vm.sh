@@ -48,10 +48,13 @@ rootfs() {
     docker image inspect duo2-rootfs >/dev/null 2>&1 ||
         { echo "no duo2-rootfs image: FIRMWARE=none ROOTFS_ONLY=1 scripts/build-images.sh" >&2; exit 1; }
     [ -d "$R/out/vm-modules/lib/modules" ] || { echo "no VM modules: $0 kernel" >&2; exit 1; }
-    local tree=/work/vm-root img=$R/out/vm-root.img cid
-    cid=$(docker create --platform linux/arm64 duo2-rootfs /bin/true)
-    docker export "$cid" | python3 -I "$R/scripts/filter-export.py" "$R/out/vm-rootfs.tar"
-    docker rm "$cid" >/dev/null
+    local tree=/work/vm-root img=$R/out/vm-root.img filter
+    filter=$(make -s -C "$R" filter-export-path)
+    (
+        cid=$(docker create --platform linux/arm64 duo2-rootfs /bin/true)
+        trap 'docker rm "$cid" >/dev/null' EXIT
+        docker export "$cid" | "$filter" "$R/out/vm-rootfs.tar"
+    )
     sudo rm -rf "$tree"
     sudo mkdir -p "$tree"
     sudo tar -xpf "$R/out/vm-rootfs.tar" -C "$tree"

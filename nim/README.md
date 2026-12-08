@@ -22,3 +22,12 @@ Build with `make panel-cmds`, then run
 `out-host/qcom-panel-cmds PANEL.dts NODE PROPERTY [TIMING]` on decompiled device
 tree source. It reads byte lists or big-endian cells and prints the equivalent
 mainline MIPI DSI calls. The timing node defaults to `timing@0`.
+
+## Root filesystem archive filter
+
+The image and VM build scripts compile `filter-export` on the build host.
+`make archive-test` checks the streaming filter against synthetic Docker
+exports with links, devices, permissions, binary-safe PAX records, and long
+paths. The program retains root filesystem records byte for byte, removes
+Docker's runtime files, and rebases ESP entries when requested. It accepts
+ordinary ustar/PAX archives and GNU long-name records.

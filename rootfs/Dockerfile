@@ -183,7 +183,7 @@ COPY install-components.sh /tmp/install-components.sh
 # INSTALL_FROM=packages: the packages (debs/, the kernel's included) and the
 # ESP's hand-managed entries (esp-entries/: the kernel package's postinst
 # takes duo2.conf's options for its own entry, which lands under /boot/efi
-# and goes into the ESP image, scripts/filter-export.py --esp). That entry
+# and goes into the ESP image, nim/filter_export.nim --esp). That entry
 # is blessed here: it boots the same kernel as duo2.conf. The import of the
 # phone's own firmware (duo2-stock-import.service) is enabled by its package.
 # The machine id: empty here, made at the first start; D-Bus's copy

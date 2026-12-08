@@ -55,7 +55,7 @@ outputs = {
   py: python,
   lint: lint,
   touch: hit.call("touch/"),
-  nim: hit.call("nim/", "apps/claude/"),
+  nim: hit.call("nim/", "apps/claude/", "scripts/tests/filter_export_fixture.py", "Makefile"),
   netns: hit.call("firewall/", "hotspot/", "android/firewall.nft"),
   duowc: hit.call("compositor/duo-wc/"),
   nibfair: hit.call("apps/nibfair/"),

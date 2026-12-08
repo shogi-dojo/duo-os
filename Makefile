@@ -22,8 +22,9 @@ LIMA_MOUNT = --set '.mounts[0].location = "$(DUO_WORKSPACE)"'
 INVM      = $(LIMA) shell --workdir $(CURDIR) $(BUILD_VM)
 NIMCACHE  ?= $(HOME)/.cache/nim/duo-os
 SIMCTL     = out-host/duo-simctl
+ARCHIVE_FILTER = out-host/$(shell uname -s)-$(shell uname -m)/filter-export
 
-.PHONY: build-vm vm-kernel vm-rootfs vm-run vm-gpu vm-headless vm-shot vm-stop vm-ssh vm-test nim-test simctl sim panel-cmds
+.PHONY: build-vm vm-kernel vm-rootfs vm-run vm-gpu vm-headless vm-shot vm-stop vm-ssh vm-test nim-test simctl sim panel-cmds filter-export-path archive-test
 
 build-vm: ## create (once) and start the build VM, then its src/ and out/ mounts
 	$(LIMA) list -q | grep -qx $(BUILD_VM) || $(LIMA) create --tty=false --name=$(BUILD_VM) $(LIMA_MOUNT) vm/lima/duo-build.yaml
@@ -74,3 +75,14 @@ sim: $(SIMCTL)
 panel-cmds:
 	@mkdir -p out-host
 	nim c --hints:off -d:release --nimcache:$(NIMCACHE)/panel-cmds -o:out-host/qcom-panel-cmds nim/qcom_panel_cmds.nim
+
+# Keep Linux and macOS builds separate in checkouts shared through Lima.
+$(ARCHIVE_FILTER): nim/filter_export.nim
+	@mkdir -p "$(@D)"
+	nim c --hints:off -d:release --nimcache:"$(NIMCACHE)/filter-export" -o:"$@" "$<"
+
+filter-export-path: $(ARCHIVE_FILTER)
+	@printf '%s\n' "$(CURDIR)/$(ARCHIVE_FILTER)"
+
+archive-test: $(ARCHIVE_FILTER)
+	python3 -B scripts/tests/filter_export_fixture.py "$(ARCHIVE_FILTER)"

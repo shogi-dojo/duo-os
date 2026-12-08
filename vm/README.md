@@ -30,6 +30,10 @@ ignored `src/` and `out/` (`vm/lima/setup-work.sh`), since the Mac's file
 system is case-insensitive.
 
 The QEMU launcher and monitor use the latest stable Ruby 4.0 release on the Mac.
+Install Ruby 4.0 in the build VM as well for the image build stamp. The VM
+provisions Nim 2.4.2 for the archive filter. On an existing build VM, use
+the [Linux ARM64 installation instructions](https://nim-lang.org/install_unix.html#manual-installation)
+if Nim is missing.
 
 ## The loop
 

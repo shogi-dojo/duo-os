@@ -38,6 +38,9 @@
 # first boot anyway).
 set -euo pipefail
 R=$(cd "$(dirname "$0")/.." && pwd)
+if [ "${ROOTFS_ONLY:-}" != 1 ]; then
+    filter=$(make -s -C "$R" filter-export-path)
+fi
 if [ "${OPENDUO_RELEASE:-}" = 1 ]; then
     unset DUO2_USER
     DUO2_DEVELOPER_MODE=off
@@ -145,14 +148,16 @@ chmod -R go-w "$CTX"
 docker build -q --platform linux/arm64 --build-arg DUO2_USER="$DUO2_USER" \
     --build-arg DEVELOPER_MODE="$DUO2_DEVELOPER_MODE" --build-arg INSTALL_FROM="$INSTALL_FROM" -t "$TAG" "$CTX"
 [ "${ROOTFS_ONLY:-}" = 1 ] && { echo "== $TAG built (ROOTFS_ONLY)"; exit 0; }
-CID=$(docker create --platform linux/arm64 "$TAG" /bin/true)
-rm -f "$O/rootfs-esp.tar"
-if [ "$INSTALL_FROM" = packages ]; then
-    docker export "$CID" | python3 -I "$R/scripts/filter-export.py" "$O/rootfs.tar" --esp "$O/rootfs-esp.tar"
-else
-    docker export "$CID" | python3 -I "$R/scripts/filter-export.py" "$O/rootfs.tar"
-fi
-docker rm "$CID" >/dev/null
+(
+    CID=$(docker create --platform linux/arm64 "$TAG" /bin/true)
+    trap 'docker rm "$CID" >/dev/null' EXIT
+    if [ "$INSTALL_FROM" = packages ]; then
+        docker export "$CID" | "$filter" "$O/rootfs.tar" --esp "$O/rootfs-esp.tar"
+    else
+        docker export "$CID" | "$filter" "$O/rootfs.tar"
+        rm -f "$O/rootfs-esp.tar"
+    fi
+)
 ls -la "$O/rootfs.tar"
 
 if [ "$ROOT_SIZE" = auto ]; then
