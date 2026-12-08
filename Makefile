@@ -66,6 +66,8 @@ vm-test: $(SIMCTL)
 
 nim-test:
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/tests tests/test_protocol.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/posture-tests tests/test_posture_policy.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/wc-sensor-tests tests/test_wc_connection.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/brightness-tests tests/test_brightness.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/ssc-tests tests/test_ssc_messages.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/panel-tests tests/test_qcom_panel_cmds.nim
@@ -73,7 +75,7 @@ nim-test:
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/oskfloat-tests tests/test_oskfloat.nim
 
 simctl: $(SIMCTL)
-$(SIMCTL): nim/duo_simctl.nim nim/duosim/protocol.nim
+$(SIMCTL): nim/duo_simctl.nim nim/duosim/protocol.nim nim/duosensors/posture_policy.nim
 	@mkdir -p $(@D)
 	nim c --hints:off -d:release --nimcache:$(NIMCACHE)/simctl -o:$@ nim/duo_simctl.nim
 

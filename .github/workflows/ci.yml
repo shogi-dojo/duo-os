@@ -169,6 +169,8 @@ jobs:
           tar -xJf /tmp/nim.tar.xz -C /tmp
           echo "/tmp/nim-${NIM_VERSION}/bin" >> "$GITHUB_PATH"
       - run: nim r --hints:off nim/tests/test_protocol.nim
+      - run: nim r --hints:off nim/tests/test_posture_policy.nim
+      - run: nim r --hints:off nim/tests/test_wc_connection.nim
       - run: nim r --hints:off nim/tests/test_brightness.nim
       - run: nim r --hints:off nim/tests/test_ssc_messages.nim
       - run: nim r --hints:off nim/tests/test_brightness_service.nim

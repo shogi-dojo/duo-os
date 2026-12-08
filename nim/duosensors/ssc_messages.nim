@@ -39,6 +39,9 @@ const
   AttrRigidBody* = 19
   AttrPlacement* = 20
   AttrPhysical* = 21
+  PostureNames = ["closed", "peek_right", "peek_left", "read", "compose", "open_dpm",
+    "open_dlm", "brochure_right", "tent_right", "flip_p_right", "flip_l_right",
+    "flip_p_left", "flip_l_left", "brochure_left", "tent_left", "ramp_right", "ramp_left"]
 
 type
   Suid* = tuple[low, high: uint64]
@@ -233,3 +236,10 @@ proc stateEvent*(payload: string): int =
 proc hallEvent*(payload: string): tuple[near, status: int] =
   let message = decode(payload)
   (int(message.numberAt(1)), int(message.numberAt(2)))
+
+proc postureName*(value: int, fallback = "?"): string =
+  case value
+  of -1: "unknown"
+  of 0 .. 16: PostureNames[value]
+  of 99: "undetermined"
+  else: fallback

@@ -16,9 +16,6 @@ an optional zero-based index per type. wait polls for all requested types."""
   DefaultTypes = ["accel", "gyro", "mag", "ambient_light", "proximity", "hall",
     "hinge_angle", "posture", "device_orient", "sensor_temperature", "gravity",
     "pressure", "sar_posture", "fold", "flip", "device_state", "display_state", "facing"]
-  PostureNames = ["closed", "peek_right", "peek_left", "read", "compose", "open_dpm",
-    "open_dlm", "brochure_right", "tent_right", "flip_p_right", "flip_l_right",
-    "flip_p_left", "flip_l_left", "brochure_left", "tent_left", "ramp_right", "ramp_left"]
 
 type
   Command* = enum showHelp, listSensors, watchSensors, waitSensors
@@ -161,13 +158,6 @@ proc describe*(sensor: Sensor): string =
   &"{sensor.name()} ({sensor.textAttribute(AttrType)}, {stream}, vendor {attributeText(sensor, AttrVendor)}, " &
     &"hw_id {attributeText(sensor, AttrHardwareId)}, rigid body {rigid}, " &
     &"available {attributeText(sensor, AttrAvailable)}, rates {rates})"
-
-proc postureName(value: int): string =
-  case value
-  of -1: "unknown"
-  of 0 .. 16: PostureNames[value]
-  of 99: "undetermined"
-  else: "?"
 
 proc describeEvent*(event: SensorEvent, dataType = ""): string =
   case event.id

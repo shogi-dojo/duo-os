@@ -12,14 +12,15 @@
 ## Pure: no I/O, so the whole mapping is tested on the host.
 
 import std/[strutils, strformat]
+import ../duosensors/posture_policy
 
 const
-  ## posepolicy.py POSTURE_POSE keys: what the SLPI's posture sensor reports.
-  Postures* = [
-    "closed", "peek_right", "peek_left", "read", "compose", "open_dpm",
-    "open_dlm", "brochure_right", "brochure_left", "tent_right", "tent_left",
-    "flip_p_right", "flip_l_right", "flip_p_left", "flip_l_left",
-    "ramp_right", "ramp_left", "unknown", "undetermined"]
+  ## The same posture names the native policy uses to select a pose.
+  Postures* = block:
+    var names: array[PosturePoses.len, string]
+    for index, (name, _) in PosturePoses:
+      names[index] = name
+    names
 
   ## Everyday names for the postures.
   PoseAliases* = [
