@@ -12,6 +12,9 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 
 ### Developer tooling
 - duo-apps: generate the featured-app catalog with Ruby on the development host.
+- Design of the floating on-screen keyboard for the future Nim compositor
+  (`docs/design/floating-osk.md`) and its placement rules in Nim
+  (`nim/oskfloat.nim`, host tests only; nothing runs on a phone yet).
 
 ### Status bar
 - Compositor: a window spanning both panels ends above the on-screen
