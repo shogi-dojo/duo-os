@@ -21,7 +21,7 @@ ln -sfn duo-screencast "$L/notify"
 # The screenshot gate: first in the portal's PATH, under grim's own name.
 ln -sfn ../duo-screencast "$L/bin/grim"
 rm -f "$L/duoscreencast/__init__.py" "$L/duoscreencast/grimargs.py" "$L/duoscreencast/panels.py"
-install -m 0755 duo-screencast-test /usr/local/bin/duo-screencast-test
+install -m 0755 duo-screencast /usr/local/bin/duo-screencast-test
 
 # Started by D-Bus activation the backend would have no capture connection
 # (only duo-wc's session can give it one): its user unit is masked, the

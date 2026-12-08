@@ -11,7 +11,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/../../scripts/lib/remote.sh"
 
-packages="xdg-desktop-portal-wlr grim libadwaita-1-0 libgtk-4-1 libglib2.0-0t64 python3 python3-gi"
+packages="xdg-desktop-portal-wlr grim libadwaita-1-0 libgtk-4-1 libglib2.0-0t64"
 
 local_stage=$(mktemp -d)
 trap 'rm -rf "$local_stage"' EXIT

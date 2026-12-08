@@ -55,3 +55,15 @@ suite "Screenshot gate arguments":
                  @["-g"], @[], @["-h"], @["--", "a.png", "b.png"]]:
       expect Refused:
         discard grimCommand(args, "DSI-1")
+
+suite "Portal developer tool pipelines":
+  test "record at an even half size and keep a spaced output path intact":
+    let args = recordingArgs(3, 27, (1344'i32, 1892'i32), "/tmp/with spaces/duo.webm", false)
+    check args[0 .. 3] == @["-e", "pipewiresrc", "fd=3", "path=27"]
+    check "video/x-raw,width=672,height=946" in args
+    check args[^1] == "location=/tmp/with spaces/duo.webm"
+
+  test "DMA-BUF mode requests the native memory type and no output file":
+    check recordingArgs(3, 27, (0'i32, 0'i32), "", true) ==
+      @["-e", "pipewiresrc", "fd=3", "path=27", "do-timestamp=true", "!",
+        "video/x-raw(memory:DMABuf)", "!", "fakesink", "sync=false"]

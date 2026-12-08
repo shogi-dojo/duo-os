@@ -123,10 +123,10 @@ duo-wc (compositor/duo-wc/src/capture.rs, screencopy.rs)
 
 ## How to try it (the owner)
 
-The three portal helpers are entry points of the same Nim binary.
+The portal helpers and the `duo-screencast-test` developer command use the same Nim binary.
 `make screencast-arm64` builds it for Debian ARM64. Image staging, the Debian
-package, and the network installer share that build. The `duo-screencast-test`
-developer tool still uses PyGObject.
+package, and the network installer share that build. Recording and DMA-BUF
+streaming use GStreamer, which is included in the OpenDuo image.
 
 Install (done on the phone 2026-11-09; a fresh image has it):
 `shell/duo-screencast/install.sh` (the packages `xdg-desktop-portal-wlr`,

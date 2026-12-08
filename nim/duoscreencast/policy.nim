@@ -112,3 +112,19 @@ proc grimCommand*(args: openArray[string], answer: string, scale = 0.0): seq[str
   if answer != AllPanels:
     result.add(["-o", answer])
   result.add(["--", args[index]])
+
+proc recordingArgs*(fd: cint, node: uint32, size: tuple[width, height: int32],
+              output: string, dmaBuf: bool): seq[string] =
+  result = @["-e", "pipewiresrc", "fd=" & $fd, "path=" & $node, "do-timestamp=true"]
+  if dmaBuf:
+    result.add(["!", "video/x-raw(memory:DMABuf)", "!", "fakesink", "sync=false"])
+  else:
+    result.add(["keepalive-time=1000", "always-copy=true", "!", "videoconvert", "!", "videoscale"])
+    if size.width > 0 and size.height > 0:
+      let width = size.width div 4 * 2
+      let height = size.height div 4 * 2
+      if width > 0 and height > 0:
+        result.add(["!", "video/x-raw,width=" & $width & ",height=" & $height])
+    result.add(["!", "videorate", "!", "video/x-raw,framerate=15/1", "!",
+      "vp8enc", "deadline=1", "cpu-used=8", "threads=4", "!", "webmmux",
+      "!", "filesink", "location=" & output])

@@ -73,7 +73,7 @@ for c in "$@"; do
         S=$R/shell/duo-screencast
         make -s -C "$R" screencast-arm64
         mkdir -p "$d"
-        cp -a "$S"/{portal,xdpw.conf,duo-screencast-test,install-files.sh,out/duo-screencast} "$d/"
+        cp -a "$S"/{portal,xdpw.conf,install-files.sh,out/duo-screencast} "$d/"
         ;;
     duo-apps | duo-settings)
         tree "$R/shell/$c" "$d"
