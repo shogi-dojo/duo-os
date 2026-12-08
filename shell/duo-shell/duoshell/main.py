@@ -991,6 +991,26 @@ class Shell:
         self.note_osk()
         self.refresh()
 
+    def has_windows(self):
+        """An app window is up (not minimized): the bar's full screen button shows."""
+        return any(
+            isinstance(w, dict) and not w.get("minimized")
+            for w in (self.wc_state or {}).get("windows") or []
+        )
+
+    def toggle_span(self):
+        """The bar's full screen button: the window with the keyboard focus
+        across both panels, or back to one (what a double tap on its top
+        does). The state events do not say which window has the focus;
+        get_state does."""
+        try:
+            windows = (wc.request("get_state") or {}).get("windows") or []
+            ids = [w["id"] for w in windows if w.get("keyboard") and not w.get("minimized")]
+            if ids:
+                wc.request("toggle_span", window=ids[0])
+        except (OSError, RuntimeError, ValueError, KeyError) as e:
+            log("toggle_span: %s" % e)
+
     def toggle_keyboard(self, connector):
         """The bar's keyboard button: hides the keyboard if it is shown on
         this panel, otherwise shows it (duo-wc puts it on the panel of the
@@ -1130,6 +1150,11 @@ class Shell:
                 self.wallpaper.layout_changed()
             if "posture" in changed:
                 self.posture_changed(st)
+            if any(c in changed for c in ("power", "laptop", "rotation", "windows")):
+                # The bars split across the hinge only while both panels
+                # are lit side by side (bar.bar_role).
+                for bar in self.bars.values():
+                    bar.update(self.state)
             if self.proximity is not None and any(
                 c in changed for c in ("windows", "power", "proximity", "pose")
             ):
