@@ -61,6 +61,7 @@ vm-test: $(SIMCTL)
 
 nim-test:
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/tests tests/test_protocol.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/oskfloat-tests tests/test_oskfloat.nim
 
 simctl: $(SIMCTL)
 $(SIMCTL): nim/duo_simctl.nim nim/duosim/protocol.nim
