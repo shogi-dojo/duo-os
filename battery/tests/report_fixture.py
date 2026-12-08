@@ -10,8 +10,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from duo2battery import model, report, store  # noqa: E402
 from test_battery import interval, profile  # noqa: E402
+
+from duo2battery import model, report, store  # noqa: E402
 
 BINARY = Path(sys.argv.pop(1)).resolve()
 START = 1_800_000_000
