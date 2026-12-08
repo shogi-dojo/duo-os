@@ -164,11 +164,18 @@ turn it off (Load mpv configuration file).
   section on the Explore page (`/etc/xdg/gnome-software/
   deployment-featured.ini`: title and selector). `works-on-duo.txt` is the
   list (tried here, or declaring touch + a small screen), with a note per
-  app; `software/gen-featured.py` turns it into AppStream merge components
+  app; `software/gen-featured.rb` turns it into AppStream merge components
   (both id forms, Debian's `.desktop` suffix and Flathub's without).
-  Regenerate `works-on-duo.xml` after editing the list. The candidates come
-  from `touch-apps.py`: Debian trixie arm64 has 79 apps declaring touch + a
-  display of at most 420 px, Flathub's aarch64 catalogue 412.
+  After editing the list, regenerate the catalog from the repository root
+  with Ruby 3.3 or newer.
+
+  ```sh
+  cd shell/duo-apps/software
+  ./gen-featured.rb works-on-duo.txt > works-on-duo.xml.tmp && mv works-on-duo.xml.tmp works-on-duo.xml
+  ```
+
+  The candidates come from `touch-apps.py`. Debian trixie arm64 has 79 apps
+  declaring touch and a display of at most 420 px. Flathub's aarch64 catalogue has 412.
 - Verified: the Explore page at 538 px, the section, search, and GNOME
   Sudoku installed (Debian package, 16 s, the polkit rule granted it) and
   removed from its page by touch.
