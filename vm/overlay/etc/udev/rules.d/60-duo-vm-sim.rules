@@ -1,0 +1,2 @@
+# duo-vm: the device simulator's port belongs to duo-posed (it reads its fake sensors there).
+SUBSYSTEM=="virtio-ports", ATTR{name}=="duo.sim", OWNER="duo-posed", GROUP="duo-posed", MODE="0600"

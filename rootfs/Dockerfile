@@ -234,6 +234,15 @@ RUN test -n "$DUO2_USER" \
         duo2-usb-gadget serial-getty@ttyGS0 duo2-factory-addr duo-firewall \
     && if [ "$DEVELOPER_MODE" = on ]; then systemctl enable ssh; \
        else systemctl disable ssh ssh.socket 2>/dev/null || systemctl disable ssh; fi \
+    && if [ "$DEVELOPER_MODE" = on ]; then \
+         printf '%s\n' '# Developer-mode image only (scripts/build-images.sh DUO2_DEVELOPER_MODE=on):' \
+           '# the USB serial console logs in as the administrator, as the rescue' \
+           '# initramfs gives a root shell on the same cable. A way in when touch or' \
+           '# the USB network does not work (a host that does not take CDC-NCM).' \
+           '[Service]' 'ExecStart=' \
+           'ExecStart=-/sbin/agetty --autologin duo2admin --noclear --keep-baud 115200,57600,38400,9600 - $TERM' \
+           > "/etc/systemd/system/serial-getty@ttyGS0.service.d/20-devmode-autologin.conf"; \
+       fi \
     && systemctl enable seatd duo-wc duo2-touchd duo2-pend hexagonrpcd duo-posed duo-brightness \
     && systemctl set-default graphical.target \
     && systemctl disable rmtfs.service \

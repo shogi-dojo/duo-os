@@ -2,12 +2,14 @@
 # Debian trixie, with the QMI-over-QRTR APDU backend (the built-in eUICC sits
 # behind the modem's UIM service) and curl for SM-DP+. Debian does not
 # package lpac. Built by ./build.sh; nothing of it goes into git but this.
+# build-essential: on an arm64 host (vm/lima) crossbuild-essential-arm64 is
+# the native compiler, and without recommends nothing brings its assembler.
 FROM debian:trixie
 ARG DEBIAN_FRONTEND=noninteractive
 RUN dpkg --add-architecture arm64 \
  && apt-get update -qq \
  && apt-get install -y -qq --no-install-recommends \
-        ca-certificates git cmake make pkg-config crossbuild-essential-arm64 \
+        ca-certificates git cmake make pkg-config build-essential crossbuild-essential-arm64 \
         libqmi-glib-dev:arm64 libqrtr-glib-dev:arm64 libglib2.0-dev:arm64 \
         libcurl4-openssl-dev:arm64 \
  && rm -rf /var/lib/apt/lists/*

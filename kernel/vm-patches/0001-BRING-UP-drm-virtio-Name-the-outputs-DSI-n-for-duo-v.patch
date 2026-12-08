@@ -1,0 +1,48 @@
+From 58938492e7e8e8896e7c8c2fbc69263bf5cf6304 Mon Sep 17 00:00:00 2001
+From: duo-os <duo-os@localhost>
+Date: Tue, 8 Dec 2026 05:51:17 +0000
+Subject: [PATCH] BRING-UP: drm/virtio: Name the outputs DSI-n for duo-vm
+
+duo-vm (vm/duo-vm.sh) runs the phone's root file system on QEMU with two
+virtio-gpu outputs. duo-wc knows the panels as DSI-1 and DSI-2; with this
+option the VM's outputs carry those names, so the compositor needs no
+VM-only code. Never built for the phone (kernel/config/vm.config only).
+
+Assisted-by: Claude:claude-opus-5-5
+---
+ drivers/gpu/drm/virtio/Kconfig           | 10 ++++++++++
+ drivers/gpu/drm/virtio/virtgpu_display.c |  3 ++-
+ 2 files changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/virtio/Kconfig b/drivers/gpu/drm/virtio/Kconfig
+index fc884fb57..853cbf05b 100644
+--- a/drivers/gpu/drm/virtio/Kconfig
++++ b/drivers/gpu/drm/virtio/Kconfig
+@@ -23,3 +23,13 @@ config DRM_VIRTIO_GPU_KMS
+ 	   required.
+ 
+ 	   If unsure, say Y.
++
++config DRM_VIRTIO_GPU_DSI_NAMES
++	bool "Report virtio-gpu outputs as DSI connectors (duo-vm)"
++	depends on DRM_VIRTIO_GPU
++	help
++	  BRING-UP: duo-vm only, never for real hardware. The virtio-gpu
++	  outputs are registered as DSI connectors, so they are named DSI-1,
++	  DSI-2, ... like the two panels of the Surface Duo 2, and the
++	  compositor of the phone runs unchanged in the VM. Say N unless you
++	  build the duo-vm kernel.
+diff --git a/drivers/gpu/drm/virtio/virtgpu_display.c b/drivers/gpu/drm/virtio/virtgpu_display.c
+index a1a875a0c..ac23d151f 100644
+--- a/drivers/gpu/drm/virtio/virtgpu_display.c
++++ b/drivers/gpu/drm/virtio/virtgpu_display.c
+@@ -301,7 +301,8 @@ static int vgdev_output_init(struct virtio_gpu_device *vgdev, int index)
+ 	drm_crtc_helper_add(crtc, &virtio_gpu_crtc_helper_funcs);
+ 
+ 	drm_connector_init(dev, connector, &virtio_gpu_connector_funcs,
+-			   DRM_MODE_CONNECTOR_VIRTUAL);
++			   IS_ENABLED(CONFIG_DRM_VIRTIO_GPU_DSI_NAMES) ?
++			   DRM_MODE_CONNECTOR_DSI : DRM_MODE_CONNECTOR_VIRTUAL);
+ 	drm_connector_helper_add(connector, &virtio_gpu_conn_helper_funcs);
+ 	if (vgdev->has_edid)
+ 		drm_connector_attach_edid_property(connector);

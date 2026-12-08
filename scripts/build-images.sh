@@ -31,6 +31,8 @@
 # the default user, no ssh key and developer mode off whatever the
 # environment says.
 #
+# FIRMWARE=none: no firmware/linux in the image (duo-vm only, vm/build-vm.sh).
+#
 # ROOT_SIZE: the root image's size (default 3G; "auto": the root file
 # system's size plus a quarter and 768 MiB, it grows to its partition at the
 # first boot anyway).
@@ -104,6 +106,11 @@ if [ "$INSTALL_FROM" = packages ]; then
     mkdir -p "$CTX/firmware"
     cp -a "$DEBS"/*.deb "$CTX/debs/"
     "$R/scripts/lib/esp-entries.sh" "$CTX/esp-entries" "$KVER"
+elif [ "${FIRMWARE:-}" = none ]; then
+    # duo-vm (vm/build-vm.sh): a root without the phone's firmware. Never
+    # flash such an image onto the phone: nothing would load its DSPs.
+    echo "FIRMWARE=none: an image without the phone's firmware (duo-vm only)" >&2
+    mkdir -p "$CTX/firmware"
 else
     cp -a "$R/firmware/linux" "$CTX/firmware"
 fi

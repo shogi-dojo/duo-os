@@ -1,0 +1,92 @@
+From 2a28cd7c3b0309c81d4cd9f8e887399e40ba6b72 Mon Sep 17 00:00:00 2001
+From: duo-os <duo-os@localhost>
+Date: Tue, 8 Dec 2026 07:15:49 +0000
+Subject: [PATCH] BRING-UP: drm/virtio: Connect every output as a panel for
+ duo-vm
+
+QEMU enables and sizes only the first virtio-gpu head unless a display
+front end reports a size for the others, which neither -display none nor
+the Cocoa window does. duo-vm emulates the Surface Duo 2's two panels, so
+with CONFIG_DRM_VIRTIO_GPU_DSI_NAMES every output is connected and an
+output without a size takes the first one's (both panels are 1344x1892).
+
+duo-vm only, never for the phone or upstream.
+
+Assisted-by: Claude:claude-opus-5-5
+---
+ drivers/gpu/drm/virtio/virtgpu_display.c | 38 ++++++++++++++++++++++--
+ 1 file changed, 35 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/gpu/drm/virtio/virtgpu_display.c b/drivers/gpu/drm/virtio/virtgpu_display.c
+index ac23d151f..977946c3c 100644
+--- a/drivers/gpu/drm/virtio/virtgpu_display.c
++++ b/drivers/gpu/drm/virtio/virtgpu_display.c
+@@ -179,6 +179,23 @@ static void virtio_gpu_enc_disable(struct drm_encoder *encoder)
+ {
+ }
+ 
++/*
++ * The output whose size this connector has. duo-vm
++ * (CONFIG_DRM_VIRTIO_GPU_DSI_NAMES): QEMU sizes only the first head unless a
++ * display front end sizes the others; they are panels of the same size (both
++ * of the Surface Duo 2's are 1344x1892).
++ */
++static struct virtio_gpu_output *virtio_gpu_sized_output(struct drm_connector *connector)
++{
++	struct virtio_gpu_output *output =
++		drm_connector_to_virtio_gpu_output(connector);
++	struct virtio_gpu_device *vgdev = connector->dev->dev_private;
++
++	if (IS_ENABLED(CONFIG_DRM_VIRTIO_GPU_DSI_NAMES) && !output->info.enabled)
++		return &vgdev->outputs[0];
++	return output;
++}
++
+ static int virtio_gpu_conn_get_modes(struct drm_connector *connector)
+ {
+ 	struct virtio_gpu_output *output =
+@@ -186,6 +203,21 @@ static int virtio_gpu_conn_get_modes(struct drm_connector *connector)
+ 	struct drm_display_mode *mode = NULL;
+ 	int count, width, height;
+ 
++	if (IS_ENABLED(CONFIG_DRM_VIRTIO_GPU_DSI_NAMES) && !output->info.enabled) {
++		struct virtio_gpu_output *sized = virtio_gpu_sized_output(connector);
++
++		width  = le32_to_cpu(sized->info.r.width);
++		height = le32_to_cpu(sized->info.r.height);
++		/* A panel has one mode, not the list of a virtual monitor. */
++		mode = drm_cvt_mode(connector->dev, width, height, 60,
++				    false, false, false);
++		if (!mode)
++			return 0;
++		mode->type |= DRM_MODE_TYPE_PREFERRED;
++		drm_mode_probed_add(connector, mode);
++		return 1;
++	}
++
+ 	count = drm_edid_connector_add_modes(connector);
+ 	if (count)
+ 		return count;
+@@ -213,8 +245,7 @@ static int virtio_gpu_conn_get_modes(struct drm_connector *connector)
+ static enum drm_mode_status virtio_gpu_conn_mode_valid(struct drm_connector *connector,
+ 				      const struct drm_display_mode *mode)
+ {
+-	struct virtio_gpu_output *output =
+-		drm_connector_to_virtio_gpu_output(connector);
++	struct virtio_gpu_output *output = virtio_gpu_sized_output(connector);
+ 	int width, height;
+ 
+ 	width  = le32_to_cpu(output->info.r.width);
+@@ -250,7 +281,8 @@ static enum drm_connector_status virtio_gpu_conn_detect(
+ 	struct virtio_gpu_output *output =
+ 		drm_connector_to_virtio_gpu_output(connector);
+ 
+-	if (output->info.enabled)
++	/* duo-vm: every head is a panel, connected from the start. */
++	if (output->info.enabled || IS_ENABLED(CONFIG_DRM_VIRTIO_GPU_DSI_NAMES))
+ 		return connector_status_connected;
+ 	else
+ 		return connector_status_disconnected;
+-- 
+2.47.3
+

@@ -14,9 +14,11 @@
 # change): duo-wc (compositor/duo-wc/build-aarch64.sh), the free half of the
 # sensor stack (scripts/build-sensors.sh), lpac (telephony/lpac/build.sh),
 # Nibfair (apps/nibfair/build-aarch64.sh), duo2-touchd (touch/build-touchd.sh).
-# A component whose built part is missing is an error, except duo2-touchd: the
-# touch component is staged without it (the runtime from the owner's phone
-# brings its own).
+# A component whose built part is missing is an error, except duo2-touchd
+# outside a release: a developer's touch component is staged without it (the
+# runtime from the owner's phone brings its own). A release (OPENDUO_RELEASE=1)
+# needs it: duo2-stock-import builds the phone's touch runtime around it at the
+# first boot, and without it touch never starts.
 #
 # Image components (no argument: all of these): duo-wc duo-shell duo-apps
 # duo-settings duo-screencast battery power telephony plymouth android maint
@@ -119,6 +121,8 @@ for c in "$@"; do
             # the liblog shim the runtime loads beside it (the same build)
             [ ! -f "$O/touchd/liblog-stderr.so" ] || cp -a "$O/touchd/liblog-stderr.so" "$d/liblog-stderr.so"
         else
+            [ "${OPENDUO_RELEASE:-}" != 1 ] ||
+                need "$O/touchd/duo2-touchd" "touch/build-touchd.sh; a release without it has no touch"
             echo "stage-components: no out/touchd/duo2-touchd (touch/build-touchd.sh): touch staged without the daemon" >&2
         fi
         ;;
