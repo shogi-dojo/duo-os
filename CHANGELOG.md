@@ -11,7 +11,8 @@ and git short hash, for example `20261116.71fc19a`.
 Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 
 ### Developer tooling
-- Port the AppStream scanner, CI change detection, and Mac QEMU launcher to Ruby 4.0.
+- Port the AppStream scanner, CI change detection, Mac QEMU launcher, and build stamp to Ruby 4.0.
+- Port the offline Qualcomm display command decoder to Nim.
 - duo-apps: generate the featured-app catalog with Ruby on the development host.
 
 ### Status bar

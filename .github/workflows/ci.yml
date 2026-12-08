@@ -169,6 +169,7 @@ jobs:
           tar -xJf /tmp/nim.tar.xz -C /tmp
           echo "/tmp/nim-${NIM_VERSION}/bin" >> "$GITHUB_PATH"
       - run: nim r --hints:off nim/tests/test_protocol.nim
+      - run: nim r --hints:off nim/tests/test_qcom_panel_cmds.nim
       - run: nim r --hints:off apps/claude/tests/test_setup.nim
 
   duo-wc:

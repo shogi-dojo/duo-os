@@ -15,3 +15,10 @@ make nim-test                  # host tests
 make simctl                    # out-host/duo-simctl for the Mac
 make sim CMD="pose tent"       # send to a running duo-vm
 ```
+
+## Panel command decoder
+
+Build with `make panel-cmds`, then run
+`out-host/qcom-panel-cmds PANEL.dts NODE PROPERTY [TIMING]` on decompiled device
+tree source. It reads byte lists or big-endian cells and prints the equivalent
+mainline MIPI DSI calls. The timing node defaults to `timing@0`.

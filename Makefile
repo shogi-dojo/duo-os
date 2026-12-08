@@ -23,7 +23,7 @@ INVM      = $(LIMA) shell --workdir $(CURDIR) $(BUILD_VM)
 NIMCACHE  ?= $(HOME)/.cache/nim/duo-os
 SIMCTL     = out-host/duo-simctl
 
-.PHONY: build-vm vm-kernel vm-rootfs vm-run vm-gpu vm-headless vm-shot vm-stop vm-ssh vm-test nim-test simctl sim
+.PHONY: build-vm vm-kernel vm-rootfs vm-run vm-gpu vm-headless vm-shot vm-stop vm-ssh vm-test nim-test simctl sim panel-cmds
 
 build-vm: ## create (once) and start the build VM, then its src/ and out/ mounts
 	$(LIMA) list -q | grep -qx $(BUILD_VM) || $(LIMA) create --tty=false --name=$(BUILD_VM) $(LIMA_MOUNT) vm/lima/duo-build.yaml
@@ -61,6 +61,7 @@ vm-test: $(SIMCTL)
 
 nim-test:
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/tests tests/test_protocol.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/panel-tests tests/test_qcom_panel_cmds.nim
 
 simctl: $(SIMCTL)
 $(SIMCTL): nim/duo_simctl.nim nim/duosim/protocol.nim
@@ -69,3 +70,7 @@ $(SIMCTL): nim/duo_simctl.nim nim/duosim/protocol.nim
 
 sim: $(SIMCTL)
 	$(SIMCTL) $(CMD)
+
+panel-cmds:
+	@mkdir -p out-host
+	nim c --hints:off -d:release --nimcache:$(NIMCACHE)/panel-cmds -o:out-host/qcom-panel-cmds nim/qcom_panel_cmds.nim
