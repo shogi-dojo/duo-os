@@ -3,14 +3,21 @@
 # speed), for working on the compositor, shell, Settings, Waydroid and our own
 # daemons without flashing the phone.
 #
-#   vm/duo-vm.sh [run|headless|shot [PREFIX]|stop]
+#   vm/duo-vm.sh [run|gpu|headless|shot [PREFIX]|stop]
 #
 #   run       a window with both "panels" (two virtio-gpu outputs, 1344x1892
-#             each, named DSI-1 and DSI-2 by the VM kernel, as on the phone)
+#             each, named DSI-1 and DSI-2 by the VM kernel, as on the phone);
+#             the guest renders in software (llvmpipe)
+#   gpu       GPU-accelerated: UTM.app's QEMU (vm/utm/qemu-utm, virglrenderer
+#             on ANGLE/Metal) with virtio-gpu-gl: the guest's GL runs on the
+#             Mac's GPU. The frames go to SPICE only ($RUN/spice.sock, a SPICE
+#             client with GL: none set up yet), so there is no window and
+#             `shot` gives black panels: for GPU work over ssh
 #   headless  no window (CI, vm-test); the serial console goes to
 #             $RUN/console.log
 #   shot      a screenshot of each panel through QMP: PREFIX-DSI-1.png ...
-#   stop      power off through QMP
+#   stop      power off through QMP (the guest's power key goes to duo-wc,
+#             so after 20 s QEMU is told to quit)
 #
 # Inputs (built in the duo-build VM, vm/build-vm.sh): $DUO_VM_OUT/Image and
 # $DUO_VM_OUT/rootfs.qcow2; DUO_VM_OUT defaults to ../vm-out next to the
@@ -20,6 +27,7 @@
 #   sim.sock   the device simulator: nim/duo_simctl writes there, duo-posed
 #              --fake in the VM reads it (virtio-serial port "duo.sim")
 # ssh: localhost port $DUO_VM_SSH (default 2222).
+# DUO_VM_APPEND: more kernel arguments (drm.debug=0x104, ...).
 set -euo pipefail
 R=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${DUO_VM_OUT:-$(cd "$R/.." && pwd)/vm-out}
@@ -29,6 +37,13 @@ CPUS=${DUO_VM_CPUS:-6}
 MEM=${DUO_VM_MEM:-8G}
 W=1344 H=1892
 WHAT=${1:-run}
+QEMU=qemu-system-aarch64
+GPU=virtio-gpu-pci
+if [ "$WHAT" = gpu ]; then
+    QEMU=$R/out-host/qemu-utm
+    [ -x "$QEMU" ] || "$R/vm/utm/build.sh" >/dev/null
+    GPU=virtio-gpu-gl-pci
+fi
 
 qmp() {  # qmp '{"execute":...}' -> the reply lines
     python3 -I - "$RUN/qmp.sock" "$1" <<'EOF'
@@ -56,9 +71,15 @@ shot)
     done
     exit 0 ;;
 stop)
-    qmp '{"execute":"system_powerdown"}' >/dev/null; exit 0 ;;
-run | headless) ;;
-*) echo "usage: $0 [run|headless|shot [PREFIX]|stop]" >&2; exit 2 ;;
+    qmp '{"execute":"system_powerdown"}' >/dev/null || exit 0
+    for _ in $(seq 20); do
+        sleep 1
+        qmp '{"execute":"query-status"}' >/dev/null 2>&1 || exit 0
+    done
+    qmp '{"execute":"quit"}' >/dev/null 2>&1 || true
+    exit 0 ;;
+run | gpu | headless) ;;
+*) echo "usage: $0 [run|gpu|headless|shot [PREFIX]|stop]" >&2; exit 2 ;;
 esac
 
 for f in Image rootfs.qcow2; do
@@ -73,10 +94,10 @@ args=(
     -name duo-vm
     -machine virt,highmem=on -accel hvf -cpu host -smp "$CPUS" -m "$MEM"
     -kernel "$OUT/Image"
-    -append "root=/dev/vda rw rootwait console=ttyAMA0 duo2.vm=1 fbcon=map:1"
+    -append "root=/dev/vda rw rootwait console=ttyAMA0 duo2.vm=1 fbcon=map:1${DUO_VM_APPEND:+ $DUO_VM_APPEND}"
     -drive "if=none,id=root,file=$OUT/rootfs.qcow2,format=qcow2,discard=unmap"
     -device virtio-blk-pci,drive=root
-    -device "virtio-gpu-pci,id=video0,max_outputs=2,xres=$W,yres=$H"
+    -device "$GPU,id=video0,max_outputs=2,xres=$W,yres=$H"
     -device virtio-multitouch-pci
     -device virtio-keyboard-pci
     -device virtio-tablet-pci
@@ -92,6 +113,16 @@ args=(
 )
 if [ "$WHAT" = headless ]; then
     args+=(-display none -serial "file:$RUN/console.log")
-    exec qemu-system-aarch64 "${args[@]}" -daemonize -pidfile "$RUN/qemu.pid"
+    exec "$QEMU" "${args[@]}" -daemonize -pidfile "$RUN/qemu.pid"
 fi
-exec qemu-system-aarch64 "${args[@]}" -display cocoa,show-cursor=on -serial mon:stdio
+if [ "$WHAT" = gpu ]; then
+    # UTM's build: its ROMs, SPICE with GL (its egl-headless and dbus displays
+    # find no GL on macOS), no PNG in screendump.
+    # shellcheck disable=SC2054
+    args+=(-L "${UTM_APP:-/Applications/UTM.app}/Contents/Resources/qemu" -display none
+        -spice "unix=on,addr=$RUN/spice.sock,disable-ticketing=on,gl=on"
+        -serial "file:$RUN/console.log")
+    echo "duo-vm (GPU): ssh -p $SSH_PORT duo@127.0.0.1; SPICE $RUN/spice.sock; console $RUN/console.log"
+    exec "$QEMU" "${args[@]}"
+fi
+exec "$QEMU" "${args[@]}" -display cocoa,show-cursor=on -serial mon:stdio

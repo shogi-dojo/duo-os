@@ -5,10 +5,12 @@
 #   make vm-kernel      build the VM kernel in duo-build
 #   make vm-rootfs       build the VM root image in duo-build
 #   make vm-run          duo-vm in a window: both panels
+#   make vm-gpu          duo-vm with the guest's GL on the Mac's GPU (UTM.app's QEMU; no window yet)
 #   make vm-headless     duo-vm without a window (console in /tmp/duo-vm)
 #   make vm-shot         screenshots of both panels -> /tmp/duo-vm/shot-DSI-*.png
 #   make vm-stop         power duo-vm off
 #   make vm-ssh          ssh into duo-vm
+#   make vm-test         boot duo-vm headless: compositor, both panels, posture, Waydroid
 #   make nim-test        host tests of our Nim code
 #   make simctl          build nim/duo-simctl for the Mac
 #   make sim CMD="pose tent"   move the pretend phone
@@ -21,7 +23,7 @@ INVM      = $(LIMA) shell --workdir $(CURDIR) $(BUILD_VM)
 NIMCACHE  ?= $(HOME)/.cache/nim/duo-os
 SIMCTL     = out-host/duo-simctl
 
-.PHONY: build-vm vm-kernel vm-rootfs vm-run vm-headless vm-shot vm-stop vm-ssh nim-test simctl sim
+.PHONY: build-vm vm-kernel vm-rootfs vm-run vm-gpu vm-headless vm-shot vm-stop vm-ssh vm-test nim-test simctl sim
 
 build-vm: ## create (once) and start the build VM, then its src/ and out/ mounts
 	$(LIMA) list -q | grep -qx $(BUILD_VM) || $(LIMA) create --tty=false --name=$(BUILD_VM) $(LIMA_MOUNT) vm/lima/duo-build.yaml
@@ -39,6 +41,9 @@ vm-rootfs:
 vm-run:
 	vm/duo-vm.sh run
 
+vm-gpu:
+	vm/duo-vm.sh gpu
+
 vm-headless:
 	vm/duo-vm.sh headless
 
@@ -50,6 +55,9 @@ vm-stop:
 
 vm-ssh:
 	ssh -p $${DUO_VM_SSH:-2222} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null duo@127.0.0.1
+
+vm-test: $(SIMCTL)
+	vm/vm-test.sh
 
 nim-test:
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/tests tests/test_protocol.nim

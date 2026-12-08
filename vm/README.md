@@ -34,11 +34,20 @@ system is case-insensitive.
 ```sh
 make vm-kernel vm-rootfs   # in duo-build -> ../vm-out/{Image,rootfs.qcow2}
 make vm-run                # a window with both panels
+make vm-gpu                # the guest's GL on the Mac's GPU (below)
 make sim CMD="pose tent"   # the pretend phone (nim/duo_simctl)
 make sim CMD="rotate both 90"
 make vm-shot               # /tmp/duo-vm/shot-DSI-1.png, shot-DSI-2.png
 make vm-ssh
+make vm-test               # headless: duo-wc on both panels, a posture, Waydroid
 ```
+
+`make vm-test` (`vm/vm-test.sh`) boots duo-vm headless (or uses the one already
+running), waits for ssh and then checks three things. duo-wc must drive DSI-1
+and DSI-2. A `duo-simctl pose folded-right` must change duo-wc's pose. Waydroid must be
+installed with binder in the kernel (with `DUO_VM_WAYDROID=1` its container must
+also run; Android is set up on demand first). It leaves screenshots in
+`/tmp/duo-vm/test-DSI-*.png` and powers the VM off unless `DUO_VM_KEEP=1`.
 
 Components go into the running VM the way they go onto the phone: their
 `install.sh` over ssh, with `local.env` pointing at `duo@127.0.0.1:2222`.
@@ -65,5 +74,16 @@ and sleep), Microsoft's touch heat-map library and anything that needs the
 SLPI or the modem. Those are tried on the phone, kernels only through
 `scripts/duo2-try` (AGENTS.md).
 
-Rendering in duo-vm is in software (Mesa llvmpipe): QEMU from Homebrew has no
-virgl on macOS. Fine for the UI, slow for games and video.
+Rendering in `make vm-run` is in software (Mesa llvmpipe): QEMU from Homebrew
+has no virgl on macOS. Fine for the UI, slow for games and video.
+
+`make vm-gpu` runs the same image on the QEMU inside UTM.app (10.0, with
+virglrenderer on ANGLE and Metal), started by `vm/utm/qemu-utm`, a small
+launcher for UTM's QEMU framework (built and signed for HVF by
+`vm/utm/build.sh`). The guest's GL then runs on the Mac's GPU: duo-wc and
+`eglinfo` report `virgl (ANGLE (Apple M1 Max ...))`. On macOS that QEMU finds
+GL only for SPICE (its egl-headless and dbus displays do not), so the panels
+go to `/tmp/duo-vm/spice.sock` and nowhere else: there is no window yet (a
+SPICE client with GL is needed; UTM itself is one, but it gives every display
+its own GPU, not one GPU with two panels), and `make vm-shot` gives black
+panels. Use it for GPU work over ssh.
