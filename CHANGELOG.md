@@ -17,6 +17,12 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 - Shell: a full screen button in the status bar spans the focused app across
   both panels and back. Tried by hand on a Surface Duo 2 (book posture).
 
+### Claude
+- `apps/claude`: Claude Desktop (Anthropic's Linux beta) and Claude Code from
+  Anthropic's apt repositories, with a Claude Code launcher in the app grid
+  (`duo2-claude-setup install`; not in a built image). Installed on a Surface
+  Duo 2 and the desktop app opened; signing in and daily use not tested yet.
+
 ### Navigation gestures (from majestycu/OpenDuo)
 - Compositor: a swipe up from the bottom moves the panel's windows with the
   finger (they shrink and rise, springing back if it stays short); a quick

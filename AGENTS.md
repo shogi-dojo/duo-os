@@ -24,6 +24,7 @@ mistakes on this phone cannot be undone.
 | `telephony/` | modem, calls audio, SMS, mobile data, eSIM (lpac), VoLTE trial (81voltd) | Python, shell, patches |
 | `hotspot/`, `firewall/`, `devmode/`, `homecrypt/`, `maint/`, `battery/`, `android/`, `video/`, `camera/` | hotspot, nftables firewall, developer mode and bug reports, home encryption, updates and backups, battery statistics, Waydroid, browser video, libcamera packages | Python, shell |
 | `apps/nibfair/` | pen games | Rust, C (MIT) |
+| `apps/claude/` | Claude Desktop and Claude Code from Anthropic's apt repositories (`duo2-claude-setup`; not in a built image) | shell |
 | `rootfs/` | the image recipe: `Dockerfile`, `overlay/` (files copied into the root), `install-components.sh`, the boot splash | Dockerfile, shell |
 | `rescue/init` | the initramfs init (boot, early display, USB rescue shell) | shell |
 | `kernel/patches/` | the kernel series on top of Linux v7.3.4, with [SERIES.md](kernel/patches/SERIES.md) | patches (GPL-2.0) |
@@ -53,6 +54,7 @@ cd <component> && python3 -m unittest discover -s tests
 #               telephony shell/duo-settings shell/duo-shell shell/duo-screencast
 cd sensors/duo-posed && python3 -m unittest discover -p 'test_*.py'        # also sensors/duo-brightness
 touch/tests/run.sh                          # C++ host tests + Python tests of the touch tools
+make nim-test; nim r --hints:off apps/claude/tests/test_setup.nim   # Nim tests (duo-os's own code)
 
 # Lint: ruff (format + check), shellcheck, clang-format; LINT_BIN = a venv's bin
 # (ruff==0.17.5 shellcheck-py==0.11.0.1 clang-format==23.1.5)
