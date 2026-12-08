@@ -14,6 +14,9 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 - duo-apps: generate the featured-app catalog with Ruby on the development host.
 
 ### Status bar
+- Compositor: a window spanning both panels ends above the on-screen
+  keyboard on both, so a text field across the hinge (Claude Desktop's
+  prompt) is no longer half under it. Tried on a Surface Duo 2.
 - Shell: with both panels lit side by side the two status bars read as one
   across the hinge: the clock and notifications on the left panel, the status
   icons and buttons on the right, nothing twice. One panel shows it all.
