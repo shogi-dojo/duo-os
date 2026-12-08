@@ -15,7 +15,8 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 - Port the offline Qualcomm display decoder, root filesystem archive filter, and release image audit to Nim.
 - Build the Firefox preferences and polkit rules from Civet sources.
 - Build battery usage reports with Nim using the existing SQLite history.
-- Port the battery collector's estimate, calibration and store writer to Nim, matching the Python collector bit for bit (the daemon still runs Python).
+- Port the battery collector's estimate, calibration and store writer to Nim, matching the Python collector bit for bit.
+- battery: the collector service and `duo2-battery-stats report` are one native Nim program; the package no longer needs Python.
 - duo-apps: generate the featured-app catalog with Ruby on the development host.
 - Design of the floating on-screen keyboard for the future Nim compositor
   (`docs/design/floating-osk.md`) and its placement rules in Nim
