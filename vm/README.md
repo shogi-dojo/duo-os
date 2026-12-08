@@ -15,7 +15,7 @@ Two VMs, on an Apple Silicon Mac:
 ## Set up (once)
 
 ```sh
-brew install lima qemu nim
+brew install lima qemu nim ruby
 make build-vm                        # creates duo-build, binds src/ and out/ to its ext4 disk
 limactl shell duo-build              # then, inside, from the repository:
 scripts/fetch-linux.sh v7.3.4 src/linux
@@ -28,6 +28,8 @@ The repository stays the Mac's checkout (shared with the VM over virtiofs); the
 kernel tree and all build output live on the VM's own ext4 disk, bound over the
 ignored `src/` and `out/` (`vm/lima/setup-work.sh`), since the Mac's file
 system is case-insensitive.
+
+The QEMU launcher and monitor use the latest stable Ruby 4.0 release on the Mac.
 
 ## The loop
 
