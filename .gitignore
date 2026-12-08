@@ -17,3 +17,7 @@ __pycache__/
 
 # Extra private patterns for scripts/export-public.sh (names, a network operator)
 local.export-deny
+# Host builds on the Mac (nim/duo-simctl)
+out-host/
+nim/tests/*
+!nim/tests/*.nim
