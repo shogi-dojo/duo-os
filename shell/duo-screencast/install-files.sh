@@ -13,12 +13,14 @@ here=$(cd "$(dirname "$0")" && pwd)
 cd "$here"
 L=/usr/local/lib/duo-screencast
 
-install -d -m 0755 "$L" "$L/bin" "$L/duoscreencast"
-install -m 0755 portal chooser notify "$L/"
+install -d -m 0755 "$L" "$L/bin"
+install -m 0755 portal duo-screencast "$L/"
 install -m 0644 xdpw.conf "$L/xdpw.conf"
-install -m 0644 duoscreencast/*.py "$L/duoscreencast/"
+ln -sfn duo-screencast "$L/chooser"
+ln -sfn duo-screencast "$L/notify"
 # The screenshot gate: first in the portal's PATH, under grim's own name.
-install -m 0755 grim "$L/bin/grim"
+ln -sfn ../duo-screencast "$L/bin/grim"
+rm -f "$L/duoscreencast/__init__.py" "$L/duoscreencast/grimargs.py" "$L/duoscreencast/panels.py"
 install -m 0755 duo-screencast-test /usr/local/bin/duo-screencast-test
 
 # Started by D-Bus activation the backend would have no capture connection

@@ -11,11 +11,14 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/../../scripts/lib/remote.sh"
 
-packages="xdg-desktop-portal-wlr grim"
+packages="xdg-desktop-portal-wlr grim libadwaita-1-0 libgtk-4-1 libglib2.0-0t64 python3 python3-gi"
 
+local_stage=$(mktemp -d)
+trap 'rm -rf "$local_stage"' EXIT
+"$here/../../scripts/lib/stage-components.sh" "$local_stage" duo-screencast
 stage=$(duo2_stage duo-screencast)
 duo2_ssh "rm -rf $stage"
-duo2_scp -r "$here" "$DUO2_HOST:$stage"
+duo2_scp -r "$local_stage/duo-screencast" "$DUO2_HOST:$stage"
 duo2_scp "$here/../duo-shell/portals.conf" "$DUO2_HOST:$stage/portals.conf"
 duo2_ssh "set -eu
 missing=

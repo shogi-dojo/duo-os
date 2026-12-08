@@ -69,7 +69,13 @@ for c in "$@"; do
         cp -a "$S"/duoshell/*.py "$S"/duoshell/*.css "$d/duoshell/"
         cp -a "$S/icons" "$d/"
         ;;
-    duo-apps | duo-settings | duo-screencast)
+    duo-screencast)
+        S=$R/shell/duo-screencast
+        make -s -C "$R" screencast-arm64
+        mkdir -p "$d"
+        cp -a "$S"/{portal,xdpw.conf,duo-screencast-test,install-files.sh,out/duo-screencast} "$d/"
+        ;;
+    duo-apps | duo-settings)
         tree "$R/shell/$c" "$d"
         if [ "$c" = duo-apps ]; then
             npm --prefix "$R/civet" run --silent compile -- packagekit "$d/software/50-duo2-packagekit.rules"
