@@ -52,6 +52,18 @@ suite "launcher":
     check "Exec=foot --app-id=claude-code --title=\"Claude Code\" claude\n" in entry
     check "StartupWMClass=claude-code\n" in entry
 
+suite "wrapper":
+  test "Claude Desktop starts on Wayland with the session's keyring":
+    let dir = getTempDir() / "duo2-claude-wrap-" & $getCurrentProcessId()
+    defer: removeDir(dir)
+    let path = dir / "bin" / "claude-desktop"
+    check lib("WRAPPER=" & quoteShell(path) & "; wrapper").exitCode == 0
+    let script = readFile(path)
+    check script.startsWith("#!/bin/sh\n")
+    check "exec /usr/bin/claude-desktop --ozone-platform=wayland " in script
+    check "--password-store=gnome-libsecret \"$@\"" in script
+    check fpUserExec in getFilePermissions(path)
+
 suite "usage":
   test "an unknown command is a usage error":
     let (output, code) = execCmdEx("sh " & quoteShell(setup) & " frobnicate")

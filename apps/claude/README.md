@@ -34,6 +34,13 @@ Neither package updates itself when installed from apt. Update with
   and `gnome-keyring`. Left out: QEMU, OVMF and virtiofsd. They are for
   Cowork's VM, which needs KVM, and the Duo 2 has none (Linux runs at EL1
   under the WOA UEFI). Installing them would cost 1.8 GB.
+- **A wrapper**, `/usr/local/bin/claude-desktop` (first in PATH, so Claude's own
+  launcher runs it; apt upgrades leave it alone): native Wayland
+  (`--ozone-platform=wayland`, sharp at scale 2.5, the on-screen keyboard as
+  an input method) and the session's GNOME Keyring
+  (`--password-store=gnome-libsecret`). Without it Electron picks X11 and, on
+  a desktop it does not know, keeps secrets in plain text, so no sign-in is
+  saved.
 - **Launchers**: Claude Desktop brings `com.anthropic.Claude.desktop`
   ("Claude", plus New Chat and New Claude Code Session actions). The setup
   adds `/usr/local/share/applications/claude-code.desktop` ("Claude Code"):
@@ -43,10 +50,12 @@ Neither package updates itself when installed from apt. Update with
 ## On the phone
 
 - **Sign-in** is kept in GNOME Keyring, which runs in duo-wc's session. On
-  its first use the keyring asks for a password for its new "login" keyring,
+  its first use the keyring asks for a password for its new "Default keyring",
   because there is no password login to unlock it. An empty password means
   no question after a reboot, but the stored sign-in is then unencrypted at
-  rest. A password has to be typed once per boot.
+  rest. A password has to be typed once per boot. Until the question is
+  answered Claude Desktop shows an empty gray window: it waits for the
+  keyring before it loads. The question can hide behind other windows.
 - **Missing in the Linux beta itself**: computer use, dictation, and Cowork
   (here: no KVM). The Quick Entry hotkey needs a GlobalShortcuts portal,
   which duo-wc does not have.
@@ -55,9 +64,9 @@ Neither package updates itself when installed from apt. Update with
 
 Tested on a Surface Duo 2 (OpenDuo 0.1.0-dev, Debian 13, kernel 7.3.4):
 claude-desktop 18.35363.2 and claude-code 2.1.332 installed, and Claude
-Desktop opened a window on duo-wc. Not tested yet: signing in, everyday use
-on the panels (scale 2.5, touch, the on-screen keyboard), and the Claude Code
-launcher started by hand.
+Desktop shows its sign-in page natively on Wayland with the keyring. Not
+tested yet: everyday use on the panels (touch, the on-screen keyboard), and
+the Claude Code launcher started by hand.
 
 ## Tests
 

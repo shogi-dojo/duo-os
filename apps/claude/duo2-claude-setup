@@ -29,6 +29,7 @@ PACKAGES="claude-desktop claude-code"
 # none: Linux runs at EL1 under the WOA UEFI), and no tray for app indicators.
 WANTED="bubblewrap socat openssh-client ca-certificates libasound2t64 gnome-keyring"
 LAUNCHER=/usr/local/share/applications/claude-code.desktop
+WRAPPER=/usr/local/bin/claude-desktop
 
 # The fingerprints in `gpg --show-keys --with-colons` output (stdin) are
 # exactly KEY_FPR: one primary key, no other. Subkeys print fpr lines too, so
@@ -80,6 +81,7 @@ install_all() {
     # shellcheck disable=SC2086 # the splitting is the point
     DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends $PACKAGES $WANTED
     launcher
+    wrapper
 }
 
 # Claude Code in the app grid: a terminal (foot, the image's) running it.
@@ -99,10 +101,26 @@ StartupWMClass=claude-code
 EOF
 }
 
+# Claude Desktop as duo-wc needs it. Its launcher runs `claude-desktop` by
+# name, and /usr/local/bin comes first in PATH, so this wrapper starts it, and
+# apt upgrades leave it alone. Electron picks X11 by default and on an unknown
+# desktop keeps secrets in plain text (backend basic_text, no saved sign-in):
+# native Wayland (sharp at scale 2.5, the on-screen keyboard as an input
+# method), the session's GNOME Keyring.
+wrapper() {
+    install -d -m 0755 "$(dirname "$WRAPPER")"
+    cat >"$WRAPPER" <<'EOF'
+#!/bin/sh
+# duo2-claude-setup: Claude Desktop on duo-wc (native Wayland, GNOME Keyring).
+exec /usr/bin/claude-desktop --ozone-platform=wayland --enable-wayland-ime --password-store=gnome-libsecret "$@"
+EOF
+    chmod 0755 "$WRAPPER"
+}
+
 remove_all() {
     # shellcheck disable=SC2086
     DEBIAN_FRONTEND=noninteractive apt-get remove -y -q $PACKAGES || true
-    rm -f "$DESKTOP_LIST" "$CLI_LIST" "$DESKTOP_KEY" "$CLI_KEY" "$LAUNCHER"
+    rm -f "$DESKTOP_LIST" "$CLI_LIST" "$DESKTOP_KEY" "$CLI_KEY" "$LAUNCHER" "$WRAPPER"
 }
 
 status() {
