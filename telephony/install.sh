@@ -12,9 +12,14 @@ packages="modemmanager gir1.2-modemmanager-1.0 gnome-calls callaudiod feedbackd 
 chatty mmsd-tng mobile-broadband-provider-info"
 
 # Staged in the administrator's home on the phone (duo2_stage), never in /tmp.
+compiled=$(mktemp -d)
+trap 'rm -rf "$compiled"' EXIT
+npm --prefix "$here/../civet" run --silent compile -- modemmanager "$compiled/50-duo2-modemmanager.rules"
+
 stage=$(duo2_stage telephony)
 duo2_ssh "rm -rf $stage"
 duo2_scp -r "$here" "$DUO2_HOST:$stage"
+duo2_scp "$compiled/50-duo2-modemmanager.rules" "$DUO2_HOST:$stage/"
 # lpac, built by lpac/build.sh (not in git)
 [ -x "$here/../out/lpac/bin/lpac" ] && duo2_scp -r "$here/../out/lpac" "$DUO2_HOST:$stage/lpac-bin"
 duo2_ssh "set -eu

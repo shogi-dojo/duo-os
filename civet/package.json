@@ -1,0 +1,14 @@
+{
+  "name": "duo-os-civet",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.6.0" },
+  "scripts": {
+    "compile": "node --import @danielx/civet/register compile.civet",
+    "test": "node --import @danielx/civet/register --test configs.test.civet"
+  },
+  "devDependencies": {
+    "@danielx/civet": "0.11.17",
+    "acorn": "8.19.0"
+  }
+}

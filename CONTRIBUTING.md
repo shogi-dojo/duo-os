@@ -35,6 +35,10 @@ packages of its own.
 The test host needs Debian's `dpkg` tools. The package build container includes
 its own Ruby and TOML parser.
 
+**Browser and policy configuration:** install Node.js 20.6 or newer and run
+`npm ci --prefix civet --ignore-scripts` where you build images, packages, or
+network installer payloads. Run the configuration tests with `npm --prefix civet test`.
+
 **Release audit:** install `pkg-config` and the PCRE2 development package
 (`libpcre2-dev` on Debian or `pcre2` on macOS), then run `make audit-test`.
 

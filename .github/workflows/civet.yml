@@ -1,0 +1,43 @@
+name: Civet configuration checks
+
+on:
+  pull_request:
+    paths:
+      - 'civet/**'
+      - '.github/workflows/civet.yml'
+      - '.github/workflows/release.yml'
+      - 'scripts/build-images.sh'
+      - 'scripts/install-sensors.sh'
+      - 'scripts/lib/stage-components.sh'
+      - 'shell/duo-apps/install*.sh'
+      - 'telephony/install*.sh'
+      - 'sensors/install-files.sh'
+  push:
+    branches: [main]
+    paths:
+      - 'civet/**'
+      - '.github/workflows/civet.yml'
+      - '.github/workflows/release.yml'
+      - 'scripts/build-images.sh'
+      - 'scripts/install-sensors.sh'
+      - 'scripts/lib/stage-components.sh'
+      - 'shell/duo-apps/install*.sh'
+      - 'telephony/install*.sh'
+      - 'sensors/install-files.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  civet-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: civet/package-lock.json
+      - run: npm ci --prefix civet --ignore-scripts
+      - run: npm --prefix civet test

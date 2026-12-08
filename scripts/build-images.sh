@@ -93,6 +93,7 @@ echo "== rootfs (arm64 under qemu)"
 CTX=$O/rootfs-ctx
 rm -rf "$CTX"; mkdir -p "$CTX"
 cp -a "$R/rootfs/Dockerfile" "$R/rootfs/overlay" "$CTX/"
+npm --prefix "$R/civet" run --silent compile -- firefox "$CTX/overlay/etc/firefox-esr/duo2.js"
 # The SSH keys that may log in (once Developer mode switches ssh on): a build
 # input, never committed; none is fine (Settings > Developer adds keys).
 AUTHORIZED_KEYS=${AUTHORIZED_KEYS:-$HOME/.ssh/id_ed25519.pub}

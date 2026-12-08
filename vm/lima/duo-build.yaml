@@ -38,7 +38,7 @@ provision:
       build-essential libssl-dev libelf-dev libpcre2-dev libncurses-dev dwarves python3 \
       python3-venv python3-pip device-tree-compiler dosfstools mtools e2fsprogs \
       fdisk parted debootstrap qemu-utils docker.io docker-cli docker-buildx shellcheck \
-      clang lld llvm pkg-config sudo
+      clang lld llvm pkg-config nodejs npm sudo
     # Debian trixie does not ship Nim on arm64.
     if [ ! -x /opt/nim-2.4.2/bin/nim ]; then
         nim_stage=$(mktemp -d)

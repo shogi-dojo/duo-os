@@ -39,6 +39,7 @@ cp -a "$R/out/duo2-sensors/." "$stage/qcom/"
 cp -a "$R/sensors/duo-posed/duo-posed" "$R/sensors/duo-posed/duo2-ssc" \
       "$R/sensors/duo-posed/duo2_ssc.py" "$R/sensors/duo-posed/posepolicy.py" "$stage/posed/"
 cp -a "$R/sensors/dist/." "$stage/dist/"
+npm --prefix "$R/civet" run --silent compile -- sensors "$stage/dist/50-duo2-sensors.rules"
 
 read -r -d '' REMOTE <<'EOF' || true
 set -euo pipefail

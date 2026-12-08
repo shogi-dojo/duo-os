@@ -21,6 +21,7 @@ limactl shell duo-build              # then, inside, from the repository:
 scripts/fetch-linux.sh v7.3.4 src/linux
 git -C src/linux switch -c duo2 && git -C src/linux am "$PWD"/kernel/patches/*.patch
 docker build -t duo2-build build/
+npm ci --prefix civet --ignore-scripts # compile the image and package JavaScript configuration
 ROOTFS_ONLY=1 scripts/build-images.sh   # the duo2-rootfs image
 ```
 

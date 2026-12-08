@@ -21,3 +21,6 @@ local.export-deny
 out-host/
 nim/tests/*
 !nim/tests/*.nim
+
+# Build-only packages for compiling Civet configuration sources.
+/civet/node_modules/
