@@ -66,6 +66,8 @@ vm-test: $(SIMCTL)
 
 nim-test:
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/tests tests/test_protocol.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/brightness-tests tests/test_brightness.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/ssc-tests tests/test_ssc_messages.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/panel-tests tests/test_qcom_panel_cmds.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/battery-model tests/test_battery_model.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/oskfloat-tests tests/test_oskfloat.nim
