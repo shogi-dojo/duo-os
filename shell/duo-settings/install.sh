@@ -9,7 +9,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 packages="python3-gi gir1.2-gtk-4.0 gir1.2-adw-1"
 stage=$(duo2_stage duo-settings)
 stamp=$(mktemp)
-"$here/../../scripts/lib/release-stamp.sh" > "$stamp"
+"$here/../../scripts/lib/release-stamp.rb" > "$stamp"
 duo2_scp "$stamp" "$DUO2_HOST:$stage.stamp"
 rm -f "$stamp"
 duo2_ssh "rm -rf $stage && mkdir -p $stage/duosettings"

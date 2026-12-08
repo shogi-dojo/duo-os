@@ -65,6 +65,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+
       - name: Suites and version
         id: v
         run: |
@@ -88,8 +92,9 @@ jobs:
         with:
           platforms: arm64
 
-      - name: Unit tests (maint, packaging, Settings)
+      - name: Unit tests (maint, packaging, Settings, build stamp)
         run: |
+          ruby scripts/tests/test_release_stamp.rb
           (cd maint && python3 -B -m unittest discover -s tests)
           (cd packaging && python3 -B -m unittest discover -s tests)
           (cd shell/duo-settings && python3 -B -m unittest tests.test_updates)

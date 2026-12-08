@@ -5,6 +5,9 @@ on:
     paths:
       - 'shell/duo-apps/**'
       - 'vm/**'
+      - 'scripts/lib/release-stamp.rb'
+      - 'scripts/tests/test_release_stamp.rb'
+      - '.github/workflows/release.yml'
       - '.github/scripts/**'
       - '.github/workflows/ruby.yml'
   push:
@@ -12,6 +15,9 @@ on:
     paths:
       - 'shell/duo-apps/**'
       - 'vm/**'
+      - 'scripts/lib/release-stamp.rb'
+      - 'scripts/tests/test_release_stamp.rb'
+      - '.github/workflows/release.yml'
       - '.github/scripts/**'
       - '.github/workflows/ruby.yml'
   workflow_dispatch:
@@ -32,3 +38,4 @@ jobs:
       - run: ruby shell/duo-apps/tests/test_touch_apps.rb
       - run: ruby .github/scripts/test_changed_components.rb
       - run: ruby vm/tests/test_duo_vm.rb
+      - run: ruby scripts/tests/test_release_stamp.rb

@@ -137,7 +137,7 @@ find "$O/camera-debs" -name "*.deb" ! -name "*-dbgsym_*" -exec cp -a -t "$CTX/ca
 cp -a "$R/rootfs/install-components.sh" "$R/rootfs/install-os-release.sh" "$CTX/"
 # The build stamp (/etc/duo2-release): the OpenDuo version from VERSION + the build id;
 # Settings > About reads it and the image's /etc/os-release is written from it.
-"$R/scripts/lib/release-stamp.sh" "$R" > "$CTX/duo2-release"
+"$R/scripts/lib/release-stamp.rb" "$R" > "$CTX/duo2-release"
 # Git keeps only the executable bit: the files' other mode bits come from the
 # checkout's umask (0002 here: group-writable root files in /etc). The
 # image's modes are the repository's, not the build host's.

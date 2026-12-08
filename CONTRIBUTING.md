@@ -24,7 +24,7 @@ If you use an AI coding agent, it must follow [AGENTS.md](AGENTS.md).
 
 ## Setting up
 
-**Host:** Linux on x86_64 with `git`, `python3`, Docker (with arm64
+**Host:** Linux on x86_64 with `git`, `python3`, Ruby 4.0 (latest stable patch), Docker (with arm64
 emulation for the root file system: `qemu-user-static` and
 `binfmt-support`), and `adb` / `fastboot` if you install images. Most builds
 run in Docker containers defined in the repository, so the host needs few

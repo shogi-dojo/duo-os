@@ -67,7 +67,7 @@ echo "== stage"
 comps=$("$P" components ${only[@]:+"${only[@]}"})
 # shellcheck disable=SC2086 # the list is split on purpose
 "$R/scripts/lib/stage-components.sh" "$O/stage" $comps
-SOURCE_DATE_EPOCH=$epoch "$R/scripts/lib/release-stamp.sh" "$R" > "$O/stage/duo2-release"
+SOURCE_DATE_EPOCH=$epoch "$R/scripts/lib/release-stamp.rb" "$R" > "$O/stage/duo2-release"
 
 echo "== components"
 B=(python3 -I /work/packaging/pkgtool build)
