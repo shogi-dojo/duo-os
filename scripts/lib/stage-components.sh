@@ -105,8 +105,9 @@ for c in "$@"; do
         need "$O/duo2-sensors-bin/usr/local/bin/hexagonrpcd" scripts/build-sensors.sh
         mkdir -p "$d/bin"
         cp -a "$R"/sensors/duo-posed/{duo-posed,duo2-ssc,duo2_ssc.py,posepolicy.py} "$R"/sensors/dist/* "$d/"
-        cp -a "$R"/sensors/duo-brightness/{duo-brightness,brightnesspolicy.py} "$d/"
-        cp -a "$R/sensors/install-files.sh" "$d/"
+        make -s -C "$R" brightness-arm64
+        cp -a "$R/sensors/duo-brightness/out/duo-brightness" \
+            "$R/sensors/install-brightness-files.sh" "$R/sensors/install-files.sh" "$d/"
         npm --prefix "$R/civet" run --silent compile -- sensors "$d/50-duo2-sensors.rules"
         cp -a "$O/duo2-sensors-bin/." "$d/bin/"
         ;;

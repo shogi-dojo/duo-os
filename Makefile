@@ -116,3 +116,9 @@ battery-arm64: battery/out/duo2-battery-report
 
 battery/out/duo2-battery-report: $(BATTERY_SOURCES) battery/build-aarch64.sh build/nim-arm64/Dockerfile
 	battery/build-aarch64.sh
+
+.PHONY: brightness-arm64
+brightness-arm64: sensors/duo-brightness/out/duo-brightness
+
+sensors/duo-brightness/out/duo-brightness: nim/duo_brightness.nim $(wildcard nim/duosensors/*.nim) sensors/duo-brightness/build-aarch64.sh build/nim-arm64/Dockerfile
+	sensors/duo-brightness/build-aarch64.sh

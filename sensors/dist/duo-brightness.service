@@ -1,5 +1,5 @@
 # duo-brightness: automatic brightness for both panels from the light sensor
-# (SSC lightfusion through duo2_ssc). Root, because it writes the panels'
+# (SSC lightfusion through the native QRTR client). Root, because it writes the panels'
 # backlight; nothing else: no network but QRTR and duo-wc's socket, the
 # system read-only but its state directory. Acts only while
 # /etc/duo2/brightness.conf says auto = on (the quick menu's switch).

@@ -52,7 +52,7 @@ From the repository root. Host tests need no phone and no root.
 cd <component> && python3 -m unittest discover -s tests
 #   components: android battery devmode homecrypt hotspot maint power scripts
 #               telephony shell/duo-settings shell/duo-shell shell/duo-screencast
-cd sensors/duo-posed && python3 -m unittest discover -p 'test_*.py'        # also sensors/duo-brightness
+cd sensors/duo-posed && python3 -m unittest discover -p 'test_*.py'
 touch/tests/run.sh                          # C++ host tests + Python tests of the touch tools
 make nim-test; nim r --hints:off apps/claude/tests/test_setup.nim   # Nim tests (duo-os's own code)
 
