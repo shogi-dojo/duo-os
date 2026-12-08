@@ -1,7 +1,8 @@
-"""duo2-claude-setup's key check, on `gpg --show-keys --with-colons` output."""
+"""duo2-claude-setup: its key check and its Claude Code launcher."""
 
 import os
 import subprocess
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,6 +45,20 @@ class KeyCheck(unittest.TestCase):
 
     def test_a_key_without_a_fingerprint_fails(self):
         self.assertFalse(accepted(pub(GOOD).splitlines()[0] + "\n"))
+
+
+class Launcher(unittest.TestCase):
+    def test_claude_code_opens_in_a_terminal(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "apps", "claude-code.desktop")
+            env = dict(os.environ, DUO2_CLAUDE_SETUP_LIB="1")
+            script = f'. "{SETUP}"; LAUNCHER="{path}"; launcher'
+            subprocess.run(["sh", "-c", script], env=env, check=True)
+            with open(path, encoding="utf-8") as f:
+                entry = f.read()
+        self.assertIn("Name=Claude Code\n", entry)
+        self.assertIn('Exec=foot --app-id=claude-code --title="Claude Code" claude\n', entry)
+        self.assertIn("StartupWMClass=claude-code\n", entry)
 
 
 class Usage(unittest.TestCase):

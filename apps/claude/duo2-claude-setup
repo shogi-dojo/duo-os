@@ -28,6 +28,8 @@ PACKAGES="claude-desktop claude-code"
 # QEMU and virtiofsd are for Cowork's VM, which needs KVM (the Duo 2 has
 # none: Linux runs at EL1 under the WOA UEFI), and no tray for app indicators.
 WANTED="bubblewrap socat openssh-client ca-certificates libasound2t64 gnome-keyring"
+LAUNCHER=/usr/local/share/applications/claude-code.desktop
+
 # The fingerprints in `gpg --show-keys --with-colons` output (stdin) are
 # exactly KEY_FPR: one primary key, no other. Subkeys print fpr lines too, so
 # only the fpr right after a pub line counts as a key's; any second pub fails.
@@ -77,12 +79,30 @@ install_all() {
     refresh
     # shellcheck disable=SC2086 # the splitting is the point
     DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends $PACKAGES $WANTED
+    launcher
+}
+
+# Claude Code in the app grid: a terminal (foot, the image's) running it.
+# Claude Desktop brings its own launcher (com.anthropic.Claude.desktop).
+launcher() {
+    install -d -m 0755 "$(dirname "$LAUNCHER")"
+    cat >"$LAUNCHER" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Claude Code
+Comment=Claude Code, Anthropic's coding agent, in a terminal
+Exec=foot --app-id=claude-code --title="Claude Code" claude
+Icon=claude-desktop
+Terminal=false
+Categories=Development;
+StartupWMClass=claude-code
+EOF
 }
 
 remove_all() {
     # shellcheck disable=SC2086
     DEBIAN_FRONTEND=noninteractive apt-get remove -y -q $PACKAGES || true
-    rm -f "$DESKTOP_LIST" "$CLI_LIST" "$DESKTOP_KEY" "$CLI_KEY"
+    rm -f "$DESKTOP_LIST" "$CLI_LIST" "$DESKTOP_KEY" "$CLI_KEY" "$LAUNCHER"
 }
 
 status() {
