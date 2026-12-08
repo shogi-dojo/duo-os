@@ -112,7 +112,7 @@ wrapper() {
     cat >"$WRAPPER" <<'EOF'
 #!/bin/sh
 # duo2-claude-setup: Claude Desktop on duo-wc (native Wayland, GNOME Keyring).
-exec /usr/bin/claude-desktop --ozone-platform=wayland --enable-wayland-ime --password-store=gnome-libsecret "$@"
+exec /usr/bin/claude-desktop --ozone-platform=wayland --enable-wayland-ime --wayland-text-input-version=3 --password-store=gnome-libsecret "$@"
 EOF
     chmod 0755 "$WRAPPER"
 }

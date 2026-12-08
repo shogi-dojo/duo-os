@@ -36,8 +36,9 @@ Neither package updates itself when installed from apt. Update with
   under the WOA UEFI). Installing them would cost 1.8 GB.
 - **A wrapper**, `/usr/local/bin/claude-desktop` (first in PATH, so Claude's own
   launcher runs it; apt upgrades leave it alone): native Wayland
-  (`--ozone-platform=wayland`, sharp at scale 2.5, the on-screen keyboard as
-  an input method) and the session's GNOME Keyring
+  (`--ozone-platform=wayland`, sharp at scale 2.5; `--enable-wayland-ime
+  --wayland-text-input-version=3`, the on-screen keyboard types into it, as
+  for Chromium in /etc/chromium.d/duo2) and the session's GNOME Keyring
   (`--password-store=gnome-libsecret`). Without it Electron picks X11 and, on
   a desktop it does not know, keeps secrets in plain text, so no sign-in is
   saved.
