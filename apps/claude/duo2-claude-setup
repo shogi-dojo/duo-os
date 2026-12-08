@@ -1,0 +1,93 @@
+#!/bin/sh
+# duo2-claude-setup: Anthropic's Claude Desktop (Linux beta) and Claude Code
+# (the CLI) from Anthropic's own apt repositories, as their docs describe
+# (code.claude.com/docs/en/desktop-linux, .../setup). Run as root.
+#
+#   duo2-claude-setup install     add both repositories, install both packages
+#   duo2-claude-setup remove      remove both packages and repositories
+#   duo2-claude-setup status      what is installed, which version
+#
+# Both repositories are signed by one key; it is fetched and refused unless
+# its only fingerprint is the one the docs publish (KEY_FPR). The key goes to
+# the paths the docs use, so the desktop package's own repository set-up
+# (it writes the same entry) finds what it expects and adds nothing twice.
+# Neither updates itself when installed from apt: `sudo apt upgrade`.
+set -eu
+
+KEY_URL=https://downloads.claude.ai/claude-desktop/key.asc
+KEY_FPR=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
+DESKTOP_KEY=/usr/share/keyrings/claude-desktop-archive-keyring.asc
+DESKTOP_LIST=/etc/apt/sources.list.d/claude-desktop.list
+DESKTOP_REPO="deb [arch=amd64,arm64 signed-by=$DESKTOP_KEY] https://downloads.claude.ai/claude-desktop/apt/stable stable main"
+CLI_KEY=/etc/apt/keyrings/claude-code.asc
+CLI_LIST=/etc/apt/sources.list.d/claude-code.list
+CLI_REPO="deb [signed-by=$CLI_KEY] https://downloads.claude.ai/claude-code/apt/stable stable main"
+PACKAGES="claude-desktop claude-code"
+
+# The fingerprints in `gpg --show-keys --with-colons` output (stdin) are
+# exactly KEY_FPR: one primary key, no other. Subkeys print fpr lines too, so
+# only the fpr right after a pub line counts as a key's; any second pub fails.
+key_is_anthropics() {
+    awk -F: -v want="$KEY_FPR" '
+        $1 == "pub" { pubs++; expect = 1; next }
+        $1 == "fpr" && expect { if ($10 != want) bad = 1; expect = 0 }
+        END { exit !(pubs == 1 && !bad && !expect) }'
+}
+
+fetch_key() {
+    tmp=$(mktemp)
+    trap 'rm -f "$tmp"' EXIT
+    curl -fsSL --proto '=https' -o "$tmp" "$KEY_URL"
+    if ! gpg --show-keys --with-colons "$tmp" 2>/dev/null | key_is_anthropics; then
+        echo "duo2-claude-setup: $KEY_URL is not the key the docs publish ($KEY_FPR); nothing changed" >&2
+        exit 1
+    fi
+    install -d -m 0755 "$(dirname "$DESKTOP_KEY")" "$(dirname "$CLI_KEY")"
+    install -m 0644 "$tmp" "$DESKTOP_KEY"
+    install -m 0644 "$tmp" "$CLI_KEY"
+}
+
+install_all() {
+    fetch_key
+    printf '%s\n' "$DESKTOP_REPO" >"$DESKTOP_LIST"
+    printf '%s\n' "$CLI_REPO" >"$CLI_LIST"
+    apt-get update -q -o Dir::Etc::sourcelist="$DESKTOP_LIST" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0
+    apt-get update -q -o Dir::Etc::sourcelist="$CLI_LIST" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0
+    # shellcheck disable=SC2086 # the splitting is the point
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -q $PACKAGES
+}
+
+remove_all() {
+    # shellcheck disable=SC2086
+    DEBIAN_FRONTEND=noninteractive apt-get remove -y -q $PACKAGES || true
+    rm -f "$DESKTOP_LIST" "$CLI_LIST" "$DESKTOP_KEY" "$CLI_KEY"
+}
+
+status() {
+    for p in $PACKAGES; do
+        v=$(dpkg-query -W -f '${db:Status-Abbrev} ${Version}' "$p" 2>/dev/null || true)
+        case $v in
+        ii*) echo "$p: ${v#ii }" ;;
+        *) echo "$p: not installed" ;;
+        esac
+    done
+}
+
+# Sourced by the tests (DUO2_CLAUDE_SETUP_LIB=1): the functions only.
+[ "${DUO2_CLAUDE_SETUP_LIB:-}" = 1 ] && return 0
+
+case "${1:-}" in
+install | remove)
+    [ "$(id -u)" = 0 ] || {
+        echo "duo2-claude-setup: run as root (sudo)" >&2
+        exit 1
+    }
+    "${1}_all"
+    status
+    ;;
+status) status ;;
+*)
+    echo "usage: duo2-claude-setup install|remove|status" >&2
+    exit 2
+    ;;
+esac
