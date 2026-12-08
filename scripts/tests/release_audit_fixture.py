@@ -1,6 +1,4 @@
-"""scripts/lib/release-audit.py on small made-up images: python3 -m unittest
-discover -s tests (from scripts/). The personal-looking values are put
-together at run time."""
+"""Run the release auditor against synthetic image and ESP archives."""
 
 import io
 import os
@@ -9,9 +7,10 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-AUDIT = os.path.join(os.path.dirname(HERE), "lib", "release-audit.py")
+AUDIT = str(Path(sys.argv.pop(1)).resolve())
+FILTER = str(Path(sys.argv.pop(1)).resolve())
 USER = "duo"
 WPA = "ctrl_interface=DIR=/run/wpa_supplicant GROUP=netdev\nupdate_config=1\n"
 
@@ -44,8 +43,8 @@ ESP = {
 }
 
 
-def tar(path, files, dirs=("boot/efi/",), links=None):
-    with tarfile.open(path, "w") as t:
+def tar(path, files, dirs=("boot/efi/",), links=None, pax_headers=None):
+    with tarfile.open(path, "w", pax_headers=pax_headers) as t:
         for d in dirs:
             i = tarfile.TarInfo(d)
             i.type = tarfile.DIRTYPE
@@ -68,8 +67,9 @@ def tar(path, files, dirs=("boot/efi/",), links=None):
 
 class Audit(unittest.TestCase):
     def setUp(self):
-        self.d = tempfile.mkdtemp()
-        self.addCleanup(lambda: subprocess.run(["rm", "-rf", self.d]))
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.d = temp.name
         self.patterns = os.path.join(self.d, "patterns")
         with open(self.patterns, "w") as f:
             f.write("# test\n(?i)" + "secret" + "home" + "net\n")
@@ -80,7 +80,7 @@ class Audit(unittest.TestCase):
         tar(esp_tar, ESP if esp is None else esp, dirs=())
         env = dict(os.environ, DUO2_PERSONAL_DATA=self.patterns)
         return subprocess.run(
-            [sys.executable, "-I", AUDIT, root, esp_tar, USER],
+            [AUDIT, root, esp_tar, USER],
             capture_output=True,
             text=True,
             env=env,
@@ -162,7 +162,7 @@ class Audit(unittest.TestCase):
         env = dict(os.environ, DUO2_PERSONAL_DATA=self.patterns)
         allowed = "secret" + "home" + "net.example.invalid/apt"
         r = subprocess.run(
-            [sys.executable, "-I", AUDIT, root, esp_tar, USER, allowed],
+            [AUDIT, root, esp_tar, USER, allowed],
             capture_output=True,
             text=True,
             env=env,
@@ -171,6 +171,63 @@ class Audit(unittest.TestCase):
 
     def test_personal_patterns(self):
         self.bad({"etc/hosts.extra": "a " + "Secret" + "Home" + "Net" + " b\n"}, "personal pattern")
+
+    def test_filtered_release_is_accepted(self):
+        export = Path(self.d) / "export.tar"
+        root = Path(self.d) / "root.tar"
+        esp = Path(self.d) / "esp.tar"
+        files = dict(GOOD)
+        files.update({"boot/efi/" + path: contents for path, contents in ESP.items()})
+        tar(export, files, links={"var/lib/dbus/machine-id": "/etc/machine-id"})
+        with export.open("rb") as source:
+            subprocess.run(
+                [FILTER, str(root), "--esp", str(esp)],
+                stdin=source,
+                check=True,
+                capture_output=True,
+            )
+        result = subprocess.run(
+            [AUDIT, str(root), str(esp), USER],
+            capture_output=True,
+            text=True,
+            env=dict(os.environ, DUO2_PERSONAL_DATA=self.patterns),
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_global_pax_ownership_is_checked(self):
+        root, esp = Path(self.d) / "root.tar", Path(self.d) / "esp.tar"
+        tar(root, GOOD, pax_headers={"uid": "123"})
+        tar(esp, ESP, dirs=())
+        result = subprocess.run(
+            [AUDIT, str(root), str(esp), USER],
+            capture_output=True,
+            text=True,
+            env=dict(os.environ, DUO2_PERSONAL_DATA=self.patterns),
+        )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("mode 0600", result.stdout)
+
+    def test_incomplete_archive_fails_closed(self):
+        root, esp = Path(self.d) / "root.tar", Path(self.d) / "esp.tar"
+        tar(root, GOOD)
+        tar(esp, ESP, dirs=())
+        root.write_bytes(root.read_bytes()[:700])
+        result = subprocess.run(
+            [AUDIT, str(root), str(esp), USER],
+            capture_output=True,
+            text=True,
+            env=dict(os.environ, DUO2_PERSONAL_DATA=self.patterns),
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("truncated tar archive", result.stderr)
+
+    def test_invalid_pattern_fails_without_printing_it(self):
+        marker = "unclosed-private-test-pattern["
+        Path(self.patterns).write_text(marker + "\n")
+        result = self.audit()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("local.personal-data line 1", result.stderr)
+        self.assertNotIn(marker, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

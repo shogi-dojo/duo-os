@@ -170,7 +170,11 @@ jobs:
           echo "/tmp/nim-${NIM_VERSION}/bin" >> "$GITHUB_PATH"
       - run: nim r --hints:off nim/tests/test_protocol.nim
       - run: nim r --hints:off nim/tests/test_qcom_panel_cmds.nim
-      - run: make archive-test
+      - name: PCRE2 for the release auditor
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libpcre2-dev pkg-config
+      - run: make archive-test audit-test
       - run: nim r --hints:off apps/claude/tests/test_setup.nim
 
   duo-wc:

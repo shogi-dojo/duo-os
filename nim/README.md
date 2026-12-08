@@ -31,3 +31,11 @@ exports with links, devices, permissions, binary-safe PAX records, and long
 paths. The program retains root filesystem records byte for byte, removes
 Docker's runtime files, and rebases ESP entries when requested. It accepts
 ordinary ustar/PAX archives and GNU long-name records.
+
+## Release image audit
+
+The release builder uses the same archive reader to check both tarballs. The
+auditor requires PCRE2 and reads the same private pattern file as the personal
+data checker. Keep patterns compatible with both Python byte regexes and
+PCRE2. An invalid expression fails the audit without printing the expression.
+Run the synthetic release checks with `make audit-test`.

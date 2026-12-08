@@ -22,9 +22,11 @@ LIMA_MOUNT = --set '.mounts[0].location = "$(DUO_WORKSPACE)"'
 INVM      = $(LIMA) shell --workdir $(CURDIR) $(BUILD_VM)
 NIMCACHE  ?= $(HOME)/.cache/nim/duo-os
 SIMCTL     = out-host/duo-simctl
-ARCHIVE_FILTER = out-host/$(shell uname -s)-$(shell uname -m)/filter-export
+HOST_TOOLS = out-host/$(shell uname -s)-$(shell uname -m)
+ARCHIVE_FILTER = $(HOST_TOOLS)/filter-export
+RELEASE_AUDIT = $(HOST_TOOLS)/release-audit
 
-.PHONY: build-vm vm-kernel vm-rootfs vm-run vm-gpu vm-headless vm-shot vm-stop vm-ssh vm-test nim-test simctl sim panel-cmds filter-export-path archive-test
+.PHONY: build-vm vm-kernel vm-rootfs vm-run vm-gpu vm-headless vm-shot vm-stop vm-ssh vm-test nim-test simctl sim panel-cmds filter-export-path archive-test release-audit-path audit-test
 
 build-vm: ## create (once) and start the build VM, then its src/ and out/ mounts
 	$(LIMA) list -q | grep -qx $(BUILD_VM) || $(LIMA) create --tty=false --name=$(BUILD_VM) $(LIMA_MOUNT) vm/lima/duo-build.yaml
@@ -77,7 +79,7 @@ panel-cmds:
 	nim c --hints:off -d:release --nimcache:$(NIMCACHE)/panel-cmds -o:out-host/qcom-panel-cmds nim/qcom_panel_cmds.nim
 
 # Keep Linux and macOS builds separate in checkouts shared through Lima.
-$(ARCHIVE_FILTER): nim/filter_export.nim
+$(ARCHIVE_FILTER): nim/filter_export.nim nim/tar_stream.nim
 	@mkdir -p "$(@D)"
 	nim c --hints:off -d:release --nimcache:"$(NIMCACHE)/filter-export" -o:"$@" "$<"
 
@@ -86,3 +88,13 @@ filter-export-path: $(ARCHIVE_FILTER)
 
 archive-test: $(ARCHIVE_FILTER)
 	python3 -B scripts/tests/filter_export_fixture.py "$(ARCHIVE_FILTER)"
+
+$(RELEASE_AUDIT): nim/release_audit.nim nim/tar_stream.nim
+	@mkdir -p "$(@D)"
+	libs=$$(pkg-config --libs libpcre2-8) && nim c --hints:off -d:release --passL:"$$libs" --nimcache:"$(NIMCACHE)/release-audit" -o:"$@" "$<"
+
+release-audit-path: $(RELEASE_AUDIT)
+	@printf '%s\n' "$(CURDIR)/$(RELEASE_AUDIT)"
+
+audit-test: $(RELEASE_AUDIT) $(ARCHIVE_FILTER)
+	python3 -B scripts/tests/release_audit_fixture.py "$(RELEASE_AUDIT)" "$(ARCHIVE_FILTER)"

@@ -81,6 +81,7 @@ kver=$(cat "$KROOT/$KOUT/include/config/kernel.release")
 echo "== $name (kernel $kver, updates from $OPENDUO_APT_URL)"
 echo "   disk: $(df -h "$O" | awk 'NR == 2 {print $4 " free"}'), memory: $(free -g | awk '/^Mem/ {print $7 " GiB available"}')"
 
+audit=$(make -s -C "$R" release-audit-path)
 export OPENDUO_RELEASE=1 OPENDUO_APT_URL
 if [ "${SKIP_BUILD:-}" != 1 ]; then
     echo "== packages"
@@ -93,7 +94,7 @@ fi
 
 echo "== checks"
 # The repository's URL is public on purpose (the keyring package's sources).
-python3 -I "$R/scripts/lib/release-audit.py" "$O/rootfs.tar" "$O/rootfs-esp.tar" \
+"$audit" "$O/rootfs.tar" "$O/rootfs-esp.tar" \
     "$(sed -n 's/^DUO2_USER_DEFAULT=//p' "$R/scripts/lib/defaults.sh")" "${OPENDUO_APT_URL#https://}"
 
 echo "== $REL"
