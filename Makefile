@@ -1,7 +1,8 @@
 # duo-os developer loop on an Apple Silicon Mac (vm/README.md).
 #
-#   make build-vm        create and start the duo-build Linux VM (Lima, once)
-#   make vm-kernel       build the VM kernel in duo-build
+#   make build-vm        create and start the duo-build Linux VM (Lima, once); it
+#                        shares DUO_WORKSPACE (default: the repository's parent)
+#   make vm-kernel      build the VM kernel in duo-build
 #   make vm-rootfs       build the VM root image in duo-build
 #   make vm-run          duo-vm in a window: both panels
 #   make vm-headless     duo-vm without a window (console in /tmp/duo-vm)
@@ -13,14 +14,19 @@
 #   make sim CMD="pose tent"   move the pretend phone
 LIMA      ?= limactl
 BUILD_VM  ?= duo-build
-INVM       = $(LIMA) shell --workdir $(CURDIR) $(BUILD_VM)
+# The folder shared with duo-build: the one that holds this repository.
+DUO_WORKSPACE ?= $(abspath $(CURDIR)/..)
+LIMA_MOUNT = --set '.mounts[0].location = "$(DUO_WORKSPACE)"'
+INVM      = $(LIMA) shell --workdir $(CURDIR) $(BUILD_VM)
 NIMCACHE  ?= $(HOME)/.cache/nim/duo-os
 SIMCTL     = out-host/duo-simctl
 
 .PHONY: build-vm vm-kernel vm-rootfs vm-run vm-headless vm-shot vm-stop vm-ssh nim-test simctl sim
 
 build-vm: ## create (once) and start the build VM, then its src/ and out/ mounts
-	$(LIMA) list -q | grep -qx $(BUILD_VM) || $(LIMA) create --tty=false --name=$(BUILD_VM) vm/lima/duo-build.yaml
+	$(LIMA) list -q | grep -qx $(BUILD_VM) || $(LIMA) create --tty=false --name=$(BUILD_VM) $(LIMA_MOUNT) vm/lima/duo-build.yaml
+	@# an existing VM follows a moved workspace (limactl edit needs it stopped)
+	[ "$$($(LIMA) list --format '{{.Status}}' $(BUILD_VM))" = Running ] || $(LIMA) edit --tty=false $(LIMA_MOUNT) $(BUILD_VM)
 	$(LIMA) start --tty=false $(BUILD_VM)
 	$(INVM) sudo vm/lima/setup-work.sh
 

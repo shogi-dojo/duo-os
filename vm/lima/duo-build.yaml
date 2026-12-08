@@ -17,6 +17,9 @@ memory: 24GiB
 # case-sensitive), never on the Mac's case-insensitive file system.
 disk: 250GiB
 mountType: virtiofs
+# The workspace: the folder that holds this repository (and ../vm-out).
+# `make build-vm` sets it (DUO_WORKSPACE, default the repository's parent), so
+# the repository can live anywhere; this value is only the bare-limactl default.
 mounts:
 - location: "~/projects/duo"
   writable: true
