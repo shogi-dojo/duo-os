@@ -2022,9 +2022,12 @@ impl DuoWc {
             Placement::Span => {
                 // The panels' bounding box, less their layer-shell panels'
                 // exclusive zones edge by edge (fullscreen: none of them).
-                // The on-screen keyboard is not among them: it is on ONE
-                // panel, over the window there (osk_target_output), and the
-                // other panel keeps its full height.
+                // The on-screen keyboard's too, as on one panel (window_zone):
+                // the window ends above it on BOTH panels. Left over the
+                // window, it hid half of a text field that crosses the hinge
+                // (Claude Desktop's prompt), and apps that send no cursor
+                // rectangle (Chromium, Electron) cannot say which panel the
+                // field is on.
                 let panels: Vec<(crate::layout::Rect, crate::layout::Rect)> = self
                     .outputs
                     .iter()
@@ -2034,7 +2037,7 @@ impl DuoWc {
                         let zone = if fullscreen {
                             g
                         } else {
-                            let mut zone = self.zone_without_osk(o);
+                            let mut zone = self.window_zone(o);
                             zone.loc += g.loc;
                             zone
                         };

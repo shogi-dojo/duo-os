@@ -8,6 +8,7 @@ keeping the original's tests as parity fixtures.
 |---|---|
 | `duo_simctl.nim` | `duo-simctl`: moves duo-vm's pretend phone from the Mac (poses, hinge, rotation; [vm/README.md](../vm/README.md)) |
 | `duosim/protocol.nim` | its command language, pure (no I/O): commands in, `duo-posed --fake` lines out |
+| `oskfloat.nim` | where the floating on-screen keyboard goes, for the future Nim compositor ([docs/design/floating-osk.md](../docs/design/floating-osk.md)); pure |
 | `tests/` | host tests (`std/unittest`), including parity with `sensors/duo-posed/posepolicy.py` |
 
 ```sh

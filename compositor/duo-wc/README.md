@@ -207,9 +207,12 @@ notifications, dock, lock screen client, the overview's card labels) is
   (candidate lists) are not drawn (squeekboard has none). **In span** the
   keyboard goes on the panel the text field is NOT on (the panel whose window
   was touched last; touching the keyboard itself does not count), over the
-  spanning window, which keeps its full height: its area leaves the keyboard's
-  zone out (`zone_without_osk`, `layout::zone`), so the other panel no longer
-  loses a strip to an empty background.
+  spanning window, which ends above it on both panels (its area takes every
+  exclusive zone off, the keyboard's too: `window_zone`, `layout::span_area`;
+  the other panel then shows an empty strip under it). It used to keep its
+  full height with the keyboard over it, which hid the half of a text field
+  that crosses the hinge (Claude Desktop's prompt, 2026-12-08); Chromium and
+  Electron send no cursor rectangle, so the field's panel cannot be known.
 - **A tap beside the text field puts the keyboard away** (`oskleave.rs`
   pure, `textspy.rs` live, `osk_leave = on`; 2026-11-08). duo-wc
   dispatches `zwp_text_input_v3` itself, noting each text input's enable,

@@ -17,8 +17,14 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 - Build battery usage reports with Nim using the existing SQLite history.
 - Port the battery collector's estimate, calibration and store writer to Nim, matching the Python collector bit for bit (the daemon still runs Python).
 - duo-apps: generate the featured-app catalog with Ruby on the development host.
+- Design of the floating on-screen keyboard for the future Nim compositor
+  (`docs/design/floating-osk.md`) and its placement rules in Nim
+  (`nim/oskfloat.nim`, host tests only; nothing runs on a phone yet).
 
 ### Status bar
+- Compositor: a window spanning both panels ends above the on-screen
+  keyboard on both, so a text field across the hinge (Claude Desktop's
+  prompt) is no longer half under it. Tried on a Surface Duo 2.
 - Shell: with both panels lit side by side the two status bars read as one
   across the hinge: the clock and notifications on the left panel, the status
   icons and buttons on the right, nothing twice. One panel shows it all.
