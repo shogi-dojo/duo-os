@@ -5,6 +5,7 @@ on:
     paths:
       - 'shell/duo-apps/**'
       - 'vm/**'
+      - 'packaging/**'
       - 'scripts/lib/release-stamp.rb'
       - 'scripts/tests/test_release_stamp.rb'
       - '.github/workflows/release.yml'
@@ -15,6 +16,7 @@ on:
     paths:
       - 'shell/duo-apps/**'
       - 'vm/**'
+      - 'packaging/**'
       - 'scripts/lib/release-stamp.rb'
       - 'scripts/tests/test_release_stamp.rb'
       - '.github/workflows/release.yml'
@@ -39,3 +41,5 @@ jobs:
       - run: ruby .github/scripts/test_changed_components.rb
       - run: ruby vm/tests/test_duo_vm.rb
       - run: ruby scripts/tests/test_release_stamp.rb
+      - run: gem install tomlrb --version 3.0.0 --no-document
+      - run: ruby packaging/tests/test_packaging.rb

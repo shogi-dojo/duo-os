@@ -96,7 +96,8 @@ jobs:
         run: |
           ruby scripts/tests/test_release_stamp.rb
           (cd maint && python3 -B -m unittest discover -s tests)
-          (cd packaging && python3 -B -m unittest discover -s tests)
+          gem install tomlrb --version 3.0.0 --no-document
+          ruby packaging/tests/test_packaging.rb
           (cd shell/duo-settings && python3 -B -m unittest tests.test_updates)
 
       - name: Kernel (Linux ${{ env.KERNEL_TAG }} + kernel/patches)

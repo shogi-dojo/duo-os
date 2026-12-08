@@ -19,7 +19,7 @@ shift 2
 GNUPGHOME=${GNUPGHOME:-$R/out/signing/gnupg}
 mkdir -p "$BASE/conf"
 B=$(cd "$BASE" && pwd)
-image=openduo-pkg:trixie
+image=openduo-pkg:ruby4-trixie
 docker image inspect "$image" >/dev/null 2>&1 || docker build -q -t "$image" "$R/packaging" >/dev/null
 run() {
     docker run --rm -u "$(id -u):$(id -g)" -e GNUPGHOME=/gnupg -v "$GNUPGHOME":/gnupg -v "$B":/repo \

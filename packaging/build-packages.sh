@@ -53,10 +53,10 @@ P=$R/packaging/pkgtool
 version=$("$P" version "$R/VERSION" "$epoch" "$hash" ${dirty:+dirty})
 echo "== OpenDuo $version"
 
-image=openduo-pkg:trixie
+image=openduo-pkg:ruby4-trixie
 docker image inspect "$image" >/dev/null 2>&1 || docker build -q -t "$image" "$R/packaging" >/dev/null
 run() { # the builder, the repository at /work, out/packages at /out
-    docker run --rm -u "$(id -u):$(id -g)" -e SOURCE_DATE_EPOCH="$epoch" -e PYTHONDONTWRITEBYTECODE=1 \
+    docker run --rm -u "$(id -u):$(id -g)" -e SOURCE_DATE_EPOCH="$epoch" \
         -e OPENDUO_MAINTAINER="${OPENDUO_MAINTAINER:-}" -e OPENDUO_HOMEPAGE="${OPENDUO_HOMEPAGE:-}" \
         -v "$R":/work:ro -v "$O":/out -w /work/packaging "$image" "$@"
 }
@@ -64,13 +64,13 @@ rm -rf "$O/stage" "$O/debs" "$O/.work"
 mkdir -p "$O/stage" "$O/debs"
 
 echo "== stage"
-comps=$("$P" components ${only[@]:+"${only[@]}"})
+comps=$(run /work/packaging/pkgtool components ${only[@]:+"${only[@]}"})
 # shellcheck disable=SC2086 # the list is split on purpose
 "$R/scripts/lib/stage-components.sh" "$O/stage" $comps
 SOURCE_DATE_EPOCH=$epoch "$R/scripts/lib/release-stamp.rb" "$R" > "$O/stage/duo2-release"
 
 echo "== components"
-B=(python3 -I /work/packaging/pkgtool build)
+B=(/work/packaging/pkgtool build)
 run "${B[@]}" components --stage /out/stage --out /out/debs --work /out/.work --version "$version" \
     --epoch "$epoch" ${only[@]:+--only "${only[@]}"}
 if [ ${#only[@]} -eq 0 ]; then

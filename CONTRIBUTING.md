@@ -30,6 +30,11 @@ emulation for the root file system: `qemu-user-static` and
 run in Docker containers defined in the repository, so the host needs few
 packages of its own.
 
+**Package tests:** use Ruby 4.0 and install the pinned TOML parser with
+`gem install tomlrb --version 3.0.0`, then run `ruby packaging/tests/test_packaging.rb`.
+The test host needs Debian's `dpkg` tools. The package build container includes
+its own Ruby and TOML parser.
+
 **Release audit:** install `pkg-config` and the PCRE2 development package
 (`libpcre2-dev` on Debian or `pcre2` on macOS), then run `make audit-test`.
 
