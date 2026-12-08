@@ -14,8 +14,7 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 - Compositor: a swipe up from the bottom moves the panel's windows with the
   finger (they shrink and rise, springing back if it stays short); a quick
   flick goes home even when short (0.6 px/ms); windows open and go home on a
-  quicker spring (90 % in ~140 ms). Built and unit-tested on a Surface Duo 2;
-  the finger-following itself is not yet tried by hand.
+  quicker spring (90 % in ~140 ms). Tried by hand on a Surface Duo 2.
 - Compositor: an overview card swiped or flicked away is gone at once (the
   others close up); it comes back only if the app does not answer (with
   the force-close button). Edge swipes are taken at 32 px (was 48).
