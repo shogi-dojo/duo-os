@@ -39,3 +39,11 @@ auditor requires PCRE2 and reads the same private pattern file as the personal
 data checker. Keep patterns compatible with both Python byte regexes and
 PCRE2. An invalid expression fails the audit without printing the expression.
 Run the synthetic release checks with `make audit-test`.
+
+## Battery usage report
+
+The battery component builds a read-only SQLite reporter for Debian ARM64
+with `make battery-arm64`. It consumes the existing schema and preserves
+the JSON report version used by Duo Settings. The Python collector supplies
+the live status and calibration context. Use `make battery-report-test`
+to build and test the reporting CLI on a development host with SQLite headers.

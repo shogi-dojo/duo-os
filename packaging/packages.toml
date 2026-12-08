@@ -120,15 +120,16 @@ check = ["/usr/local/lib/duo-screencast/portal", "/usr/local/lib/duo-screencast/
 
 [package.openduo-battery-surface-duo2]
 component = "battery"
-arch = "all"
+arch = "arm64"
 device = true
 user = true
 summary = "OpenDuo's battery usage statistics for the Surface Duo 2"
 description = """The battery usage collector behind Settings > Battery, its sleep hook and
 the group that may read the history (it stays on the phone)."""
-depends = ["python3", "systemd"]
+depends = ["python3", "systemd", "libsqlite3-0"]
 restart = ["duo2-battery-stats.service"]
-check = ["/usr/local/lib/duo2-battery/duo2-battery-stats", "enabled:duo2-battery-stats.service"]
+check = ["/usr/local/lib/duo2-battery/duo2-battery-stats", "/usr/local/lib/duo2-battery/duo2-battery-report",
+         "enabled:duo2-battery-stats.service"]
 
 [package.openduo-power-surface-duo2]
 component = "power"

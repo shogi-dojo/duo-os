@@ -191,10 +191,11 @@ data). Like every helper command, any app of the user can run it.
 Files in `battery/`: `duo2-battery-stats` (`run`: the service; `report [DB]`:
 a store's report on stdout), `duo2battery/` (`collector.py` the loop and the
 signals, `sources.py` the readers and their parsers, `classify.py`,
-`model.py`, `profile.py`, `store.py`, `report.py`), `duo2-battery-stats.service`,
-`duo2-battery-stats.sleep` (the sleep hook, `/usr/lib/systemd/system-sleep/`),
-`install.sh` / `install-files.sh`, `tests/` (`python3 -m unittest discover -s
-tests` there: 42, the attribution math and the suspend accounting included).
+`model.py`, `profile.py`, `store.py` and the bridge to the Nim `duo2-battery-report`),
+`duo2-battery-stats.service`, `duo2-battery-stats.sleep` (the systemd sleep hook),
+and the installers. Run the collector tests in `battery/` with
+`python3 -m unittest discover -s tests` on Linux. From the repository root,
+`make battery-report-test` checks report and suspend accounting.
 
 ## Secrets
 

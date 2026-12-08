@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "scripts"))
 
-from duo2battery import classify, model, report, sources, store  # noqa: E402
+from duo2battery import classify, model, sources, store  # noqa: E402
 from duo2battery.profile import Profile, interpolate, parse_power_profile  # noqa: E402
 
 # A made-up table in power_profile.xml's shape (not the phone's figures).
@@ -354,132 +354,6 @@ class Store(unittest.TestCase):
         with self.assertRaises(sqlite3.OperationalError):
             ro.execute("DELETE FROM samples")
         ro.close()
-
-
-class Reporting(unittest.TestCase):
-    def test_window_starts_at_the_last_full_unplug(self):
-        s = [
-            (0, 60, True),
-            (10, 95, True),
-            (20, 94, False),
-            (30, 80, False),
-            (40, 70, True),
-            (50, 72, False),
-        ]
-        self.assertEqual(report.window_start(s), (20, "full"))  # the unplug at 72 % does not reset
-        self.assertEqual(report.window_start([(5, 50, False)]), (5, "oldest"))
-
-    def test_runs_and_totals(self):
-        s = [(0, 90, False), (60, 89, False), (120, 88, True), (180, 90, True), (240, 89, False)]
-        self.assertEqual(report.runs(s, lambda x: x[2]), [(120, 240)])
-        self.assertEqual(report.battery_totals(s), (60, 1.0))
-        gap = [(0, 90, False), (5000, 80, False)]  # the collector was not running
-        self.assertEqual(report.battery_totals(gap), (0.0, 0.0))
-
-    def test_a_night_asleep_counts(self):
-        # The sleep hook samples right before and after every suspend: the
-        # samples are hours apart, the suspends cover the gaps.
-        s = [
-            (0, 33, False),
-            (20, 33, False),
-            (3920, 31, False),
-            (3935, 31, False),
-            (11120, 26, False),
-            (11130, 26, False),
-            (40000, 4, False),
-            (41000, 4, True),
-        ]
-        periods = [
-            (21, 3919, "suspend"),
-            (3936, 11119, "suspend"),
-            (11131, 18000, "suspend"),
-            (18100, 39990, "suspend"),
-            (0, 20, "screen"),
-        ]
-        b = report.bridged_by(periods)
-        on, drop = report.battery_totals(s, b)
-        self.assertEqual((on, drop), (40000, 29.0))
-        # without them: only the minutes awake
-        self.assertEqual(report.battery_totals(s), (45, 0.0))
-        # a suspend it never came back from (an empty battery): no period, a gap
-        self.assertFalse(b(11130, 60000))
-        self.assertTrue(b(11130, 18050))  # 50 s uncovered
-        self.assertFalse(report.bridged_by([])(0, 601))
-        self.assertTrue(report.bridged_by([])(0, 600))
-        self.assertEqual(
-            report.runs(
-                [(0, 5, True), (5000, 9, True), (5010, 9, False)],
-                lambda x: x[2],
-                report.bridged_by([(10, 4995, "suspend")]),
-            ),
-            [(0, 5010)],
-        )
-
-    def test_the_report_shows_the_night(self):
-        tmp = tempfile.TemporaryDirectory()
-        db = store.connect(os.path.join(tmp.name, "u.db"))
-        t0 = 1_800_000_000.0
-        samples = [
-            (t0 - 60, 95, "Charging", 1, 500, 4.3, 3500, 3000, 1),
-            (t0, 94, "Discharging", 0, -400, 4.2, 3480, 0, 1),
-        ]
-        periods = []
-        t, level, charge = t0, 94, 3480
-        for _ in range(4):  # 2 h asleep, 15 s awake
-            periods.append((t + 1, t + 7200, "suspend"))
-            t += 7200
-            level -= 10
-            charge -= 360
-            samples.append((t, level, "Discharging", 0, -170, 3.8, charge, 0, 0))
-            t += 15
-            samples.append((t, level, "Discharging", 0, -400, 3.8, charge - 2, 0, 0))
-        store.write(db, samples=samples, periods=periods)
-        rep = report.build(db, now=t + 60, profile=profile())
-        self.assertEqual(rep["window"]["reason"], "full")
-        self.assertEqual(rep["battery"]["on_battery_s"], round(t - t0))
-        self.assertEqual(rep["battery"]["used_pct"], 40.0)
-        self.assertEqual(len(rep["graph"]["suspended"]), 4)
-        db.close()
-        tmp.cleanup()
-
-    def test_the_list_adds_up_to_the_drain(self):
-        p = profile()
-        tmp = tempfile.TemporaryDirectory()
-        db = store.connect(os.path.join(tmp.name, "u.db"))
-        cal = model.Calibration()
-        t0 = 1_800_000_000.0
-        usage = {}
-        measured_total = 0.0
-        samples = [(t0 - 60, 100, "Full", 1, 0, 4.4, 4400, 2000, 0)]
-        for i in range(30):
-            iv = model.interval_model(
-                interval(
-                    procs={"app:a": {"cpu_s": [20, 2, 0]}, "system:kernel": {"cpu_s": [1, 0, 0]}},
-                    lit_s=[60, 0],
-                    bright_s=[20, 0],
-                ),
-                p,
-            )
-            m = 3.0 + (i % 3)
-            measured_total += m
-            alloc, _s = model.allocate([iv], m, cal)
-            for k, v in alloc[0].items():
-                u = usage.setdefault(
-                    (store.bucket_of(t0 + 60 * i), "battery", k),
-                    {"mah": 0.0, "cpu_mah": 0.0, "gpu_mah": 0.0, "extra": {}},
-                )
-                u["mah"] += v
-            samples.append((t0 + 60 * i, 99 - i // 10, "Discharging", 0, -300, 3.9, 4400 - i, 0, 1))
-        store.write(db, samples=samples, usage=usage)
-        rep = report.build(db, now=t0 + 1800, profile=p, calibration=cal)
-        self.assertEqual(rep["window"]["reason"], "full")
-        self.assertAlmostEqual(
-            sum(e["mah"] for e in rep["entries"]["battery"]), measured_total, places=2
-        )
-        self.assertEqual(rep["battery"]["used_pct"], 2.0)
-        self.assertEqual(rep["battery"]["capacity_mah"], 4000.0)
-        db.close()
-        tmp.cleanup()
 
 
 class Classifying(unittest.TestCase):

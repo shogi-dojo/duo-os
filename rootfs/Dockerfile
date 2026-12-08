@@ -8,7 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         iproute2 iputils-ping iw wpasupplicant wireless-regdb bluez upower \
         openssh-server sudo less nano ca-certificates locales \
         qrtr-tools tqftpserv rmtfs hexagonrpcd iio-sensor-proxy \
-        libprotobuf-c1 polkitd python3 \
+        libprotobuf-c1 polkitd python3 libsqlite3-0 \
         evtest usbutils pciutils e2fsprogs dosfstools mtools parted libinput-tools \
         systemd-boot-efi systemd-boot-tools \
     && apt-get clean && rm -rf /var/lib/apt/lists/*

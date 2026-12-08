@@ -14,6 +14,7 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 - Port the AppStream scanner, CI change detection, Mac QEMU launcher, Debian package builder, and build stamp to Ruby 4.0.
 - Port the offline Qualcomm display decoder, root filesystem archive filter, and release image audit to Nim.
 - Build the Firefox preferences and polkit rules from Civet sources.
+- Build battery usage reports with Nim using the existing SQLite history.
 - duo-apps: generate the featured-app catalog with Ruby on the development host.
 
 ### Status bar

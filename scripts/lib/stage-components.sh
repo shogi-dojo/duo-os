@@ -76,7 +76,12 @@ for c in "$@"; do
         fi
         [ "$c" != duo-settings ] || cp -a "$R/compositor/duo-wc/tools/touch-calib.py" "$d/"
         ;;
-    battery | power | android | maint | hotspot | firewall | homecrypt)
+    battery)
+        make -s -C "$R" battery-arm64
+        tree "$R/battery" "$d"
+        cp -a "$R/battery/out/duo2-battery-report" "$d/"
+        ;;
+    power | android | maint | hotspot | firewall | homecrypt)
         tree "$R/$c" "$d"
         ;;
     telephony)
