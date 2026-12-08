@@ -30,6 +30,9 @@
 # long it took, and shows how far the big copies are (percent, speed, time
 # left). On Linux, when adb or fastboot say "no permissions", it stops and
 # names the fix: udev-rules.sh (next to this script), run once with sudo.
+# It also runs on macOS (bash 4 or later, e.g. Homebrew's, and xz): the file
+# sizes, checksums and copy progress use the BSD tools there (fsize, sha,
+# copied below).
 #
 # Options:
 #   --backup DIR      where the backups go (needed; created; an earlier backup
@@ -143,8 +146,19 @@ copied() { # copied PID FROM: the bytes so far; FROM is file:PATH (the file
     # the copy writes) or fd:N (how far the process has read its fd N)
     local n=
     case $2 in
-    file:*) n=$(stat -c %s "${2#file:}" 2>/dev/null || true) ;;
-    fd:*) n=$(sed -n 's/^pos:[[:space:]]*//p' "/proc/$1/fdinfo/${2#fd:}" 2>/dev/null || true) ;;
+    file:*) n=$(fsize "${2#file:}") ;;
+    fd:*)
+        if [ -d "/proc/$1" ]; then
+            n=$(sed -n 's/^pos:[[:space:]]*//p' "/proc/$1/fdinfo/${2#fd:}" 2>/dev/null || true)
+        else # macOS: lsof prints the offset as 0t<decimal> or 0x<hex>
+            n=$(lsof -a -p "$1" -d "${2#fd:}" -o -Fo 2>/dev/null | sed -n 's/^o//p' | head -n 1)
+            case $n in
+            0t*) n=${n#0t} ;;
+            0x*) n=$((n)) ;;
+            *) n= ;;
+            esac
+        fi
+        ;;
     esac
     case $n in '' | *[!0-9]*) n=0 ;; esac
     printf '%s\n' "$n"
@@ -234,7 +248,15 @@ confirm_typed() { # the one question before the destructive steps
 
 need_tool() { command -v "$1" >/dev/null 2>&1 || die "no $1 ($2)"; }
 
-sha() { sha256sum "$1" | cut -c1-64; }
+# GNU coreutils on Linux, the BSD tools on macOS.
+if command -v sha256sum >/dev/null 2>&1; then
+    sha() { sha256sum "$1" | cut -c1-64; }
+else
+    sha() { shasum -a 256 "$1" | cut -c1-64; }
+fi
+fsize() { # fsize FILE: its size in bytes (through links), empty if none
+    stat -L -c %s "$1" 2>/dev/null || stat -L -f %z "$1" 2>/dev/null || true
+}
 
 fetch() { # fetch URL FILE SHA: download unless a checked copy is there
     local url=$1 file=$2 want=$3
@@ -257,7 +279,7 @@ prepare_host() {
         "seconds; the first time a minute or two: downloads, unpacking"
     need_tool "$ADB" "Android platform-tools: adb; or ADB=/path/to/adb"
     need_tool "$FASTBOOT" "Android platform-tools: fastboot; or FASTBOOT=/path/to/fastboot"
-    need_tool sha256sum coreutils
+    command -v sha256sum >/dev/null 2>&1 || need_tool shasum "coreutils (sha256sum) or shasum"
     need_tool curl curl
     need_tool python3 python3
     say "   adb: $("$ADB" version | head -n 1), fastboot: $("$FASTBOOT" --version 2>&1 | head -n 1)"
@@ -276,7 +298,7 @@ prepare_host() {
         [ ${#files[@]} -gt 0 ] || die "no openduo-*-surface-duo2-$what.img(.xz) in $IMAGES"
         local names name xz=
         names=$(for f in "${files[@]}"; do basename "${f%.xz}"; done | sort -u)
-        [ "$(printf '%s\n' "$names" | wc -l)" = 1 ] || die "more than one release in $IMAGES: keep one"
+        [ "$(printf '%s\n' "$names" | wc -l)" -eq 1 ] || die "more than one release in $IMAGES: keep one"
         name=$names
         [ ! -f "$IMAGES/$name.xz" ] || xz=$name.xz
         local want
@@ -310,7 +332,7 @@ prepare_host() {
         say "   $name: ok"
     done
     if [ "$DRY" != 1 ]; then
-        [ "$(stat -L -c %s "$ESPIMG")" -le "$ESP_BYTES" ] || die "the ESP image is larger than its 1 GiB partition"
+        [ "$(fsize "$ESPIMG")" -le "$ESP_BYTES" ] || die "the ESP image is larger than its 1 GiB partition"
     fi
 
     [ "$DRY" = 1 ] || mkdir -p "$WOA"
@@ -468,7 +490,7 @@ wait_for() { # wait_for fastboot|recovery|device SECONDS
         # partitions are checked next).
         if [ "$want" = recovery ] && [ "$n" -lt "$(($2 - 30))" ]; then
             others=$("$ADB" devices | tr -d '\r' | awk '$2 == "recovery" {print $1}')
-            if [ -n "$others" ] && [ "$(printf '%s\n' "$others" | wc -l)" = 1 ]; then
+            if [ -n "$others" ] && [ "$(printf '%s\n' "$others" | wc -l)" -eq 1 ]; then
                 say "   the recovery reports the serial $(masked "$others"): that is the phone"
                 SERIAL=$others
                 return 0
@@ -648,7 +670,7 @@ plan() {
         UN=$un START=$(field userdata 2) END=$(field userdata 3)
         ESPEND=$((START + ESP_BYTES / LSS - 1))
         LSTART=$((ESPEND + 1))
-        local need=$(($(stat -L -c %s "$ROOTFS") / LSS + 1))
+        local need=$(($(fsize "$ROOTFS") / LSS + 1))
         [ $((END - LSTART + 1)) -ge "$need" ] || die "userdata is too small for the root image"
         MODE=partition
         say "   now: userdata is sda$UN, sectors $START-$END ($LSS-byte sectors)"
@@ -696,7 +718,7 @@ wait_node() { # the recovery's device node for a new partition
 
 write_checked() { # write_checked DEVICE IMAGE SHA256 NAME
     local dev=$1 img=$2 want=$3 name=$4 size phone
-    size=$(stat -L -c %s "$img" 2>/dev/null || echo SIZE)
+    size=$(fsize "$img"); size=${size:-SIZE}
     if [ "$DRY" = 1 ]; then
         show "$ADB" -s "$SERIAL" exec-in "dd of=$dev bs=4194304" "<" "$img"
         show "$ADB" -s "$SERIAL" shell "head -c $size $dev | sha256sum"

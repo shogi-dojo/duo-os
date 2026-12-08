@@ -35,7 +35,10 @@ phone and is not supported.
   from the partitions that update wrote.
 - Charged above 60 %, and a USB-C data cable.
 
-**A computer**: Linux on x86_64 (developed on Ubuntu 24.04), with:
+**A computer**: Linux on x86_64 (developed on Ubuntu 24.04), or a Mac
+(Apple Silicon, macOS 15: Homebrew's `bash`, `xz` and `android-platform-tools`;
+the installer's tests pass there, an install from a Mac is not tested on a
+phone yet), with:
 
 - `adb` and `fastboot`: Google's platform-tools
   (developer.android.com/tools/releases/platform-tools) or the `adb` and

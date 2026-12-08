@@ -170,3 +170,5 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
   phone's, ssh and a device simulator (`nim/duo_simctl`, our first Nim code)
   that feeds duo-posed's `--fake` mode. Not a replacement for testing drivers
   on the phone.
+- `scripts/install-openduo.sh` also runs on macOS (BSD `stat`, `shasum`, copy
+  progress through `lsof`; `wc -l` output compared as a number).
