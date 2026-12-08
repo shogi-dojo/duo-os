@@ -90,6 +90,7 @@ jobs:
               ("duo-screencast", "shell/duo-screencast", "tests", "test*.py", ()),
               ("duo-posed", "sensors/duo-posed", ".", "test_*.py", ()),
               ("duo-brightness", "sensors/duo-brightness", ".", "test_*.py", ()),
+              ("claude", "apps/claude", "tests", "test*.py", ()),
           ]
           py = [
               {"name": n, "dir": d, "start": s, "pattern": p}
@@ -103,7 +104,7 @@ jobs:
               for c in ("power", "telephony", "hotspot", "sensors", "android", "maint", "battery",
                         "camera", "video", "devmode", "firewall", "homecrypt", "rootfs", "scripts",
                         "shell/duo-settings", "touch", "shell/duo-shell", "shell/duo-screencast",
-                        "shell/duo-apps", "compositor/duo-wc", "apps/nibfair")
+                        "shell/duo-apps", "compositor/duo-wc", "apps/nibfair", "apps/claude")
           ]
           lint = [
               {"component": c, "advisory": a}
