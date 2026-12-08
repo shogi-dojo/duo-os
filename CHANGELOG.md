@@ -10,6 +10,12 @@ and git short hash, for example `20261116.71fc19a`.
 
 Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 
+### Claude
+- `apps/claude`: Claude Desktop (Anthropic's Linux beta) and Claude Code from
+  Anthropic's apt repositories, with a Claude Code launcher in the app grid
+  (`duo2-claude-setup install`; not in a built image). Installed on a Surface
+  Duo 2 and the desktop app opened; signing in and daily use not tested yet.
+
 ### Navigation gestures (from majestycu/OpenDuo)
 - Compositor: a swipe up from the bottom moves the panel's windows with the
   finger (they shrink and rise, springing back if it stays short); a quick

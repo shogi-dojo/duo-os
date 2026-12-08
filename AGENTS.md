@@ -24,6 +24,7 @@ mistakes on this phone cannot be undone.
 | `telephony/` | modem, calls audio, SMS, mobile data, eSIM (lpac), VoLTE trial (81voltd) | Python, shell, patches |
 | `hotspot/`, `firewall/`, `devmode/`, `homecrypt/`, `maint/`, `battery/`, `android/`, `video/`, `camera/` | hotspot, nftables firewall, developer mode and bug reports, home encryption, updates and backups, battery statistics, Waydroid, browser video, libcamera packages | Python, shell |
 | `apps/nibfair/` | pen games | Rust, C (MIT) |
+| `apps/claude/` | Claude Desktop and Claude Code from Anthropic's apt repositories (`duo2-claude-setup`; not in a built image) | shell |
 | `rootfs/` | the image recipe: `Dockerfile`, `overlay/` (files copied into the root), `install-components.sh`, the boot splash | Dockerfile, shell |
 | `rescue/init` | the initramfs init (boot, early display, USB rescue shell) | shell |
 | `kernel/patches/` | the kernel series on top of Linux v7.3.4, with [SERIES.md](kernel/patches/SERIES.md) | patches (GPL-2.0) |
@@ -50,7 +51,7 @@ From the repository root. Host tests need no phone and no root.
 # Python components (each has tests/ and its own ruff.toml)
 cd <component> && python3 -m unittest discover -s tests
 #   components: android battery devmode homecrypt hotspot maint power scripts
-#               telephony shell/duo-settings shell/duo-shell shell/duo-screencast
+#               telephony shell/duo-settings shell/duo-shell shell/duo-screencast apps/claude
 cd sensors/duo-posed && python3 -m unittest discover -p 'test_*.py'        # also sensors/duo-brightness
 touch/tests/run.sh                          # C++ host tests + Python tests of the touch tools
 

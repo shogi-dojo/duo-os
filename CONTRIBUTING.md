@@ -71,6 +71,7 @@ Run the commands from the repository root unless the column says otherwise.
 |---|---|---|---|---|
 | [compositor/duo-wc](compositor/duo-wc/README.md) (Rust) | `compositor/duo-wc/build-aarch64.sh` | `compositor/duo-wc/build-aarch64.sh test` | `compositor/duo-wc/build-aarch64.sh check` (rustfmt, clippy) | `compositor/duo-wc/install.sh` |
 | [apps/nibfair](apps/nibfair/README.md) (Rust) | `apps/nibfair/build-aarch64.sh` | `apps/nibfair/build-aarch64.sh test` | `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` | `apps/nibfair/install.sh` |
+| [apps/claude](apps/claude/README.md) | none (shell; Anthropic's packages) | `cd apps/claude && python3 -m unittest discover -s tests` | `scripts/lint-services apps/claude` | `apps/claude/install.sh` |
 | [shell/duo-shell](shell/duo-shell/README.md) | none (Python) | `cd shell/duo-shell && python3 -m unittest discover -s tests`; the GTK look: `tests/run-gtk.sh tests/gtk_quick_tiles.py` | `scripts/lint-services shell/duo-shell` | `shell/duo-shell/install.sh` |
 | [shell/duo-settings](shell/duo-settings/README.md) | none | `cd shell/duo-settings && python3 -m unittest discover -s tests`; pages: `tests/run-gtk.sh tests/gtk_<page>.py` | `scripts/lint-services shell/duo-settings` | `shell/duo-settings/install.sh` |
 | shell/duo-screencast, shell/duo-apps | none | `cd shell/duo-screencast && python3 -m unittest discover -s tests` | `scripts/lint-services shell/duo-screencast` | their `install.sh` |
