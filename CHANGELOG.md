@@ -164,3 +164,9 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
   stable and testing suites, published by a release workflow; packaged kernels
   with their own boot entries, boot counting, health checks (compositor, touch,
   network) and automatic fallback to the previous kernel ([docs/UPDATES.md](docs/UPDATES.md)).
+- Development on an Apple Silicon Mac ([vm/README.md](vm/README.md)): a Debian 13
+  arm64 build VM (Lima) that builds the kernel and image natively, and duo-vm,
+  the phone's root file system on QEMU with two virtual panels named like the
+  phone's, ssh and a device simulator (`nim/duo_simctl`, our first Nim code)
+  that feeds duo-posed's `--fake` mode. Not a replacement for testing drivers
+  on the phone.

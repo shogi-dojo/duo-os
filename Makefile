@@ -1,0 +1,57 @@
+# duo-os developer loop on an Apple Silicon Mac (vm/README.md).
+#
+#   make build-vm        create and start the duo-build Linux VM (Lima, once)
+#   make vm-kernel       build the VM kernel in duo-build
+#   make vm-rootfs       build the VM root image in duo-build
+#   make vm-run          duo-vm in a window: both panels
+#   make vm-headless     duo-vm without a window (console in /tmp/duo-vm)
+#   make vm-shot         screenshots of both panels -> /tmp/duo-vm/shot-DSI-*.png
+#   make vm-stop         power duo-vm off
+#   make vm-ssh          ssh into duo-vm
+#   make nim-test        host tests of our Nim code
+#   make simctl          build nim/duo-simctl for the Mac
+#   make sim CMD="pose tent"   move the pretend phone
+LIMA      ?= limactl
+BUILD_VM  ?= duo-build
+INVM       = $(LIMA) shell --workdir $(CURDIR) $(BUILD_VM)
+NIMCACHE  ?= $(HOME)/.cache/nim/duo-os
+SIMCTL     = out-host/duo-simctl
+
+.PHONY: build-vm vm-kernel vm-rootfs vm-run vm-headless vm-shot vm-stop vm-ssh nim-test simctl sim
+
+build-vm: ## create (once) and start the build VM, then its src/ and out/ mounts
+	$(LIMA) list -q | grep -qx $(BUILD_VM) || $(LIMA) create --tty=false --name=$(BUILD_VM) vm/lima/duo-build.yaml
+	$(LIMA) start --tty=false $(BUILD_VM)
+	$(INVM) sudo vm/lima/setup-work.sh
+
+vm-kernel:
+	$(INVM) vm/build-vm.sh kernel
+
+vm-rootfs:
+	$(INVM) vm/build-vm.sh rootfs
+
+vm-run:
+	vm/duo-vm.sh run
+
+vm-headless:
+	vm/duo-vm.sh headless
+
+vm-shot:
+	vm/duo-vm.sh shot
+
+vm-stop:
+	vm/duo-vm.sh stop
+
+vm-ssh:
+	ssh -p $${DUO_VM_SSH:-2222} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null duo@127.0.0.1
+
+nim-test:
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/tests tests/test_protocol.nim
+
+simctl: $(SIMCTL)
+$(SIMCTL): nim/duo_simctl.nim nim/duosim/protocol.nim
+	@mkdir -p $(@D)
+	nim c --hints:off -d:release --nimcache:$(NIMCACHE)/simctl -o:$@ nim/duo_simctl.nim
+
+sim: $(SIMCTL)
+	$(SIMCTL) $(CMD)

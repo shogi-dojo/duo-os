@@ -1,0 +1,47 @@
+# Lima build VM for duo-os on an Apple Silicon Mac: Debian 13 arm64, the same
+# architecture as the phone, so kernels, packages and the root file system build
+# natively. x86_64 tools (the Android NDK) run under Rosetta.
+#   limactl start --name=duo-build vm/lima/duo-build.yaml
+minimumLimaVersion: 2.0.0
+base:
+- template:_images/debian-13
+vmType: vz
+vmOpts:
+  vz:
+    rosetta:
+      enabled: true
+      binfmt: true
+cpus: 8
+memory: 24GiB
+# Sparse on APFS: only what is used takes space. src/ and out/ live here (ext4,
+# case-sensitive), never on the Mac's case-insensitive file system.
+disk: 250GiB
+mountType: virtiofs
+mounts:
+- location: "~/projects/duo"
+  writable: true
+containerd:
+  system: false
+  user: false
+provision:
+- mode: system
+  script: |
+    #!/bin/bash
+    set -eux -o pipefail
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y --no-install-recommends \
+      git ca-certificates curl wget xz-utils zstd rsync cpio kmod bc bison flex \
+      build-essential libssl-dev libelf-dev libncurses-dev dwarves python3 \
+      python3-venv python3-pip device-tree-compiler dosfstools mtools e2fsprogs \
+      fdisk parted debootstrap qemu-utils docker.io docker-cli docker-buildx shellcheck \
+      clang lld llvm pkg-config sudo
+    usermod -aG docker "{{.User}}"
+    systemctl enable --now docker
+    install -d -o "{{.User}}" -g "{{.User}}" /work
+probes:
+- script: |
+    #!/bin/bash
+    set -eux -o pipefail
+    timeout 900 bash -c 'until command -v docker >/dev/null; do sleep 5; done'
+  hint: waiting for the provisioning script to install Docker

@@ -31,6 +31,9 @@ mistakes on this phone cannot be undone.
 | `scripts/` | build scripts, firmware extraction, the phone-driving tools (`lib/remote.sh`, `duo2-try`, `duo2-promote`, `duo2-*` tests), `check-personal-data`, `lint-services` | shell, Python |
 | `build/` | the `duo2-build` container (kernel, firmware tools) | Dockerfile |
 | `docs/` | install, restore, updates, devices proposal; `docs/hardware/` = subsystem notes | Markdown |
+| `vm/`, `Makefile` | the Mac developer loop: the Lima build VM, duo-vm (QEMU), its overlay ([vm/README.md](vm/README.md)) | shell, YAML |
+| `nim/` | duo-os's own Nim code: `duo-simctl` (the duo-vm device simulator) | Nim |
+| `kernel/vm-patches/` | duo-vm only kernel patches, never for the phone | patches |
 
 Never committed (ignored by git): `out/` (all build output), `src/` (the
 kernel tree and other sources), `firmware/` (stock images and the user's
