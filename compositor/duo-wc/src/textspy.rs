@@ -34,9 +34,9 @@ pub struct Seen {
     pub enabled: bool,
     /// What the field is for (a terminal keeps it enabled all the time).
     pub terminal: bool,
-    /// It said what kind of field it is (a purpose other than normal, or
-    /// hints): Chrome says only that, no caret and no text
-    /// ([`crate::oskleave::is_field`]).
+    /// It said what kind of field it is (a content type, not a terminal's,
+    /// with its latest enable): Chrome says only that, no caret and no
+    /// text ([`crate::oskleave::is_field`]).
     pub typed: bool,
     /// The cursor rectangle (surface-local logical px).
     pub cursor: Option<(i32, i32, i32, i32)>,
@@ -114,11 +114,10 @@ impl DuoWc {
             zwp_text_input_v3::Request::SetSurroundingText { text, cursor, anchor } => {
                 seen.pending.text = Some((text.clone(), *cursor, *anchor));
             }
-            zwp_text_input_v3::Request::SetContentType { hint, purpose } => {
+            zwp_text_input_v3::Request::SetContentType { purpose, .. } => {
                 let purpose = purpose.into_result().ok();
-                let hint = hint.into_result().ok();
                 seen.pending.terminal = Some(purpose == Some(ContentPurpose::Terminal));
-                seen.pending.typed = Some(crate::oskleave::says_what_field(purpose, hint));
+                seen.pending.typed = Some(crate::oskleave::declares_field(purpose));
             }
             zwp_text_input_v3::Request::SetCursorRectangle { x, y, width, height } => {
                 seen.pending.cursor = Some((*x, *y, *width, *height));
@@ -132,10 +131,15 @@ impl DuoWc {
                 if let Some(t) = pending.terminal {
                     seen.terminal = t;
                 }
-                let retyped_field = pending.typed.is_some_and(|t| t != seen.typed);
-                if let Some(t) = pending.typed {
-                    seen.typed = t;
-                }
+                // An enable resets the content type (text-input-v3): what was
+                // said with it counts, or nothing.
+                let typed = match (pending.enable, pending.typed) {
+                    (Some(true), t) => t.unwrap_or(false),
+                    (_, Some(t)) => t,
+                    (_, None) => seen.typed,
+                };
+                let retyped_field = typed != seen.typed;
+                seen.typed = typed;
                 let moved = pending.cursor.is_some() && pending.cursor != seen.cursor;
                 if pending.cursor.is_some() {
                     seen.cursor = pending.cursor;
@@ -357,7 +361,8 @@ impl DuoWc {
             return;
         }
         let up = self.osk_output().is_some();
-        if !crate::oskleave::watch(up, seen.enabled, seen.terminal, off) {
+        let caret = crate::oskleave::has_caret(seen.cursor);
+        if !crate::oskleave::watch(up, seen.enabled, seen.terminal, caret, off) {
             return;
         }
         self.osk_away.gen += 1;
