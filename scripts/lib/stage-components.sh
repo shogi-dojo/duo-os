@@ -77,9 +77,12 @@ for c in "$@"; do
         [ "$c" != duo-settings ] || cp -a "$R/compositor/duo-wc/tools/touch-calib.py" "$d/"
         ;;
     battery)
+        # the Nim collector only: battery/duo2battery (Python) is the parity
+        # oracle of its tests and is not installed
         make -s -C "$R" battery-arm64
-        tree "$R/battery" "$d"
-        cp -a "$R/battery/out/duo2-battery-report" "$d/"
+        mkdir -p "$d"
+        cp -a "$R/battery/out/duo2-battery-stats" "$R/battery/install-files.sh" \
+            "$R/battery/duo2-battery-stats.service" "$R/battery/duo2-battery-stats.sleep" "$d/"
         ;;
     power | android | maint | hotspot | firewall | homecrypt)
         tree "$R/$c" "$d"

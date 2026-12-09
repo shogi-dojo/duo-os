@@ -176,6 +176,9 @@ jobs:
           sudo apt-get install -y -qq libpcre2-dev libsqlite3-dev pkg-config
       - run: make archive-test audit-test battery-report-test
       - run: nim r --hints:off nim/tests/test_battery_model.nim
+      - run: nim r --hints:off nim/tests/test_battery_sources.nim
+      - name: The battery collector builds
+        run: nim c --hints:off -o:/tmp/duo2-battery-stats nim/duo2_battery_stats.nim
       - run: nim r --hints:off nim/tests/test_autosleep_policy.nim
       - run: nim r --hints:off apps/claude/tests/test_setup.nim
 

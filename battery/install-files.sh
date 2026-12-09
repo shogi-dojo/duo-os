@@ -14,9 +14,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 cd "$here"
 L=/usr/local/lib/duo2-battery
 rm -rf "$L.new"
-install -d "$L.new/duo2battery"
-install -m 0755 duo2-battery-stats duo2-battery-report "$L.new/"
-install -m 0644 duo2battery/*.py "$L.new/duo2battery/"
+# One native program (nim/duo2_battery_stats.nim); the swap below also takes
+# away the Python collector an older install left.
+install -d "$L.new"
+install -m 0755 duo2-battery-stats "$L.new/"
 rm -rf "$L.old"
 [ -d "$L" ] && mv "$L" "$L.old"
 mv "$L.new" "$L"

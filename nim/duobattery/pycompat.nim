@@ -118,3 +118,17 @@ proc addPyJson*(output: var string, node: JsonNode, compact: bool) =
 
 proc pyJson*(node: JsonNode, compact = false): string =
   result.addPyJson(node, compact)
+
+proc cSnprintf(buffer: cstring, size: csize_t, format: cstring): cint
+  {.importc: "snprintf", header: "<stdio.h>", varargs.}
+
+proc pyRound*(value: float, places: int): float =
+  ## Python's `round(x, places)`: correctly rounded from the exact binary value.
+  if value.classify in {fcNan, fcInf, fcNegInf}:
+    return value
+  var buffer: array[384, char]
+  let size = cSnprintf(cast[cstring](addr buffer[0]), buffer.len.csize_t, "%.*f",
+    places.cint, value)
+  if size < 0 or size.int >= buffer.len:
+    return value
+  parseFloat($cast[cstring](addr buffer[0]))
