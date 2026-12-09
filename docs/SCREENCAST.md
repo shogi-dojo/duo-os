@@ -42,18 +42,18 @@ duo-wc (compositor/duo-wc/src/capture.rs, screencopy.rs)
   (`shell/duo-screencast/portal`) before it restarts the portal frontend; its
   D-Bus-activated user unit is masked (started by the user manager it would
   have no capture connection).
-- **The chooser** (`shell/duo-screencast/chooser`, libadwaita): a page on the
+- **The chooser** (`chooser`, Nim and libadwaita): a page on the
   panel touched last, one big button per panel ("Left panel", "Right panel",
   "(dark)" when off; "Both panels" for a screenshot), Cancel, 60 s. It prints
   the output name; nothing = declined.
-- **The screenshot gate** (`shell/duo-screencast/grim`): the portal runs
+- **The screenshot gate** (`bin/grim`): the portal runs
   `grim` by name with no question of its own; this `grim` is first in the
   portal's PATH, asks the chooser every time, then runs `/usr/bin/grim` with a
   capture connection (`duoctl exec-trusted --capture`), at the panels' own
   scale (2.5). Colour picking (`PickColor`) is refused: it needs slurp, which
   needs the layer shell.
 - **A notification** "Your screen is shared" while a stream runs (the
-  backend's `exec_before` / `exec_after`, `shell/duo-screencast/notify`), and
+  backend's `exec_before` / `exec_after`, `notify`), and
   duo-wc's event stream has `capturing` (the panels being captured) for a
   status-bar indicator in the shell (not drawn yet).
 
@@ -122,6 +122,11 @@ duo-wc (compositor/duo-wc/src/capture.rs, screencopy.rs)
   GStreamer limitation, not tested further). Check it with a browser.
 
 ## How to try it (the owner)
+
+The portal helpers and the `duo-screencast-test` developer command use the same Nim binary.
+`make screencast-arm64` builds it for Debian ARM64. Image staging, the Debian
+package, and the network installer share that build. Recording and DMA-BUF
+streaming use GStreamer, which is included in the OpenDuo image.
 
 Install (done on the phone 2026-11-09; a fresh image has it):
 `shell/duo-screencast/install.sh` (the packages `xdg-desktop-portal-wlr`,

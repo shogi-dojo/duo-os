@@ -51,11 +51,15 @@ to build and test the reporting CLI on a development host with SQLite headers.
 
 ## Battery collector
 
-The collector moves from `battery/duo2battery` one layer at a time.
+`duo2_battery_stats.nim` is the battery collector service and its
+`report [DB]` command, a port of `battery/duo2battery` (Python, kept as the
+parity oracle until its removal). `duobattery/sources.nim` reads /proc, sysfs,
+debugfs and duo-wc, `duobattery/classify.nim` gives each process its app key,
 `duobattery/profile.nim` reads the power figures, `duobattery/model.nim`
 estimates each interval and learns the calibration, `duobattery/collect.nim`
-holds the timers and calibration groups, and `duobattery/store.nim` writes the
-store with the same schema, transactions, JSON text, retention and clear.
+holds the timers and calibration groups, `duobattery/collector.nim` takes the
+samples and writes the report, and `duobattery/store.nim` writes the store
+with the same schema, transactions, JSON text, retention and clear.
 `pycompat.nim` keeps the arithmetic identical to Python's: compensated
 `sum()`, the same operation order, no fused multiply-add, and `repr` floats.
 
@@ -64,3 +68,6 @@ which holds the Python collector's output for the `test_battery.py` cases and
 for a 100-interval day through the calibration groups and the store. Every
 number must match. The fixture came from Python 3.13 on Debian 13 and stays
 as the parity record after the Python collector is removed.
+`tests/test_battery_sources.nim` replays `tests/fixtures/battery_sources.json`
+(the readers' parsers and the process keys) and the 10 s look's clock
+accounting with fake clocks.

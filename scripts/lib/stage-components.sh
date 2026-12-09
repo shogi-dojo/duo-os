@@ -69,7 +69,13 @@ for c in "$@"; do
         cp -a "$S"/duoshell/*.py "$S"/duoshell/*.css "$d/duoshell/"
         cp -a "$S/icons" "$d/"
         ;;
-    duo-apps | duo-settings | duo-screencast)
+    duo-screencast)
+        S=$R/shell/duo-screencast
+        make -s -C "$R" screencast-arm64
+        mkdir -p "$d"
+        cp -a "$S"/{portal,xdpw.conf,install-files.sh,out/duo-screencast} "$d/"
+        ;;
+    duo-apps | duo-settings)
         tree "$R/shell/$c" "$d"
         if [ "$c" = duo-apps ]; then
             npm --prefix "$R/civet" run --silent compile -- packagekit "$d/software/50-duo2-packagekit.rules"
@@ -77,9 +83,12 @@ for c in "$@"; do
         [ "$c" != duo-settings ] || cp -a "$R/compositor/duo-wc/tools/touch-calib.py" "$d/"
         ;;
     battery)
+        # the Nim collector only: battery/duo2battery (Python) is the parity
+        # oracle of its tests and is not installed
         make -s -C "$R" battery-arm64
-        tree "$R/battery" "$d"
-        cp -a "$R/battery/out/duo2-battery-report" "$d/"
+        mkdir -p "$d"
+        cp -a "$R/battery/out/duo2-battery-stats" "$R/battery/install-files.sh" \
+            "$R/battery/duo2-battery-stats.service" "$R/battery/duo2-battery-stats.sleep" "$d/"
         ;;
     power | android | maint | hotspot | firewall | homecrypt)
         tree "$R/$c" "$d"

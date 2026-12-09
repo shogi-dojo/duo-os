@@ -27,6 +27,7 @@ ARCHIVE_FILTER = $(HOST_TOOLS)/filter-export
 RELEASE_AUDIT = $(HOST_TOOLS)/release-audit
 BATTERY_REPORT = $(HOST_TOOLS)/duo2-battery-report
 BATTERY_SOURCES = nim/duo2_battery_report.nim nim/duobattery/report.nim nim/duobattery/readonly_store.nim
+BATTERY_STATS_SOURCES = nim/duo2_battery_stats.nim $(wildcard nim/duobattery/*.nim)
 
 .PHONY: build-vm vm-kernel vm-rootfs vm-run vm-gpu vm-headless vm-shot vm-stop vm-ssh vm-test nim-test simctl sim panel-cmds filter-export-path archive-test release-audit-path audit-test battery-arm64 battery-report-test
 
@@ -72,7 +73,10 @@ nim-test:
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/ssc-tests tests/test_ssc_messages.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/panel-tests tests/test_qcom_panel_cmds.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/battery-model tests/test_battery_model.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/battery-sources tests/test_battery_sources.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/oskfloat-tests tests/test_oskfloat.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/screencast-tests tests/test_screencast.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/autosleep-policy-tests tests/test_autosleep_policy.nim
 
 simctl: $(SIMCTL)
 $(SIMCTL): nim/duo_simctl.nim nim/duosim/protocol.nim nim/duosensors/posture_policy.nim
@@ -130,7 +134,13 @@ $(BATTERY_REPORT): $(BATTERY_SOURCES)
 battery-report-test: $(BATTERY_REPORT)
 	python3 -B battery/tests/report_fixture.py "$(BATTERY_REPORT)"
 
-battery-arm64: battery/out/duo2-battery-report
+battery-arm64: battery/out/duo2-battery-stats
 
-battery/out/duo2-battery-report: $(BATTERY_SOURCES) battery/build-aarch64.sh build/nim-arm64/Dockerfile
+battery/out/duo2-battery-stats: $(BATTERY_STATS_SOURCES) battery/build-aarch64.sh build/nim-arm64/Dockerfile
 	battery/build-aarch64.sh
+
+.PHONY: screencast-arm64
+screencast-arm64: shell/duo-screencast/out/duo-screencast
+
+shell/duo-screencast/out/duo-screencast: nim/duo_screencast.nim $(wildcard nim/duoscreencast/*.nim) shell/duo-screencast/build-aarch64.sh build/nim-arm64/Dockerfile
+	shell/duo-screencast/build-aarch64.sh

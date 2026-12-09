@@ -23,7 +23,7 @@ files = nil if files&.intersect?([".github/workflows/ci.yml", ".github/scripts/c
 hit = ->(*prefixes) { files.nil? || files.any? { |path| path.start_with?(*prefixes) } }
 
 python_components = %w[android battery devmode homecrypt hotspot maint power scripts telephony
-  shell/duo-settings shell/duo-shell shell/duo-screencast]
+  shell/duo-settings shell/duo-shell]
 extra_python_triggers = {
   "devmode" => ["scripts/check-personal-data"],
   "shell/duo-shell" => ["homecrypt/"]

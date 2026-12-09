@@ -188,14 +188,17 @@ clear`: SIGUSR2) deletes the samples, the periods, the per-app use and the
 calibration groups; only the calibration's learned scales stay (no personal
 data). Like every helper command, any app of the user can run it.
 
-Files in `battery/`: `duo2-battery-stats` (`run`: the service; `report [DB]`:
-a store's report on stdout), `duo2battery/` (`collector.py` the loop and the
-signals, `sources.py` the readers and their parsers, `classify.py`,
-`model.py`, `profile.py`, `store.py` and the bridge to the Nim `duo2-battery-report`),
-`duo2-battery-stats.service`, `duo2-battery-stats.sleep` (the systemd sleep hook),
-and the installers. Run the collector tests in `battery/` with
-`python3 -m unittest discover -s tests` on Linux. From the repository root,
-`make battery-report-test` checks report and suspend accounting.
+The collector is one native program, `duo2-battery-stats` (`run`: the
+service; `report [DB]`: a store's report on stdout), built from Nim
+(`nim/duo2_battery_stats.nim` and `nim/duobattery/`: `collector.nim` the loop
+and the signals, `sources.nim` the readers and their parsers,
+`classify.nim`, `model.nim`, `profile.nim`, `store.nim`, `report.nim`) by
+`make battery-arm64`. `battery/` holds its unit `duo2-battery-stats.service`,
+`duo2-battery-stats.sleep` (the systemd sleep hook) and the installers.
+`battery/duo2battery/` is the earlier Python collector: it is no longer
+installed and stays as the parity oracle of the Nim tests until its removal.
+From the repository root, `make nim-test` replays the Python collector's
+results against the Nim one, and `make battery-report-test` checks the report.
 
 ## Secrets
 

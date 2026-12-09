@@ -109,11 +109,11 @@ check = ["/usr/local/lib/duo-settings/duo-settings", "/usr/local/bin/duo-setting
 
 [package.openduo-duo-screencast]
 component = "duo-screencast"
-arch = "all"
+arch = "arm64"
 summary = "OpenDuo's screen sharing (the portal backend's launcher, chooser and gate)"
 description = """Screen casting and screenshots through xdg-desktop-portal-wlr, with the
 compositor's own chooser and the screenshot gate."""
-depends = ["xdg-desktop-portal-wlr", "grim", "python3"]
+depends = ["xdg-desktop-portal-wlr", "grim", "libadwaita-1-0", "libgtk-4-1", "libglib2.0-0t64"]
 # (duo-screencast-test is a developer tool: installed only in developer mode)
 check = ["/usr/local/lib/duo-screencast/portal", "/usr/local/lib/duo-screencast/bin/grim",
          "/etc/systemd/user/xdg-desktop-portal-wlr.service"]
@@ -126,10 +126,9 @@ user = true
 summary = "OpenDuo's battery usage statistics for the Surface Duo 2"
 description = """The battery usage collector behind Settings > Battery, its sleep hook and
 the group that may read the history (it stays on the phone)."""
-depends = ["python3", "systemd", "libsqlite3-0"]
+depends = ["systemd", "libsqlite3-0"]
 restart = ["duo2-battery-stats.service"]
-check = ["/usr/local/lib/duo2-battery/duo2-battery-stats", "/usr/local/lib/duo2-battery/duo2-battery-report",
-         "enabled:duo2-battery-stats.service"]
+check = ["/usr/local/lib/duo2-battery/duo2-battery-stats", "enabled:duo2-battery-stats.service"]
 
 [package.openduo-power-surface-duo2]
 component = "power"
