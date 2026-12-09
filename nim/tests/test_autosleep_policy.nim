@@ -1,7 +1,7 @@
 ## Replay the pure decisions from power/tests/test_autosleep.py.
 
-import std/[options, unittest]
-import ../duopower/autosleep_policy
+import std/[options, os, tempfiles, unittest]
+import ../duopower/[autosleep_inputs, autosleep_policy]
 
 proc battery(level: int; external = false; status = "Discharging"): BatteryReading =
   BatteryReading(level: some(level), status: status, external: external)
@@ -116,3 +116,59 @@ suite "autosleep battery policy":
     check before.sleepDrain(after, 3600).isNone
     after.chargeMah = some(0.0)
     check before.sleepDrain(after, 600).isNone
+
+proc writeSupply(root, name: string; fields: openArray[(string, string)]) =
+  let path = root / name
+  createDir(path)
+  for (key, value) in fields:
+    writeFile(path / key, value & "\n")
+
+suite "autosleep file inputs":
+  test "the first available battery is read in name order through sysfs links":
+    let root = createTempDir("duo-autosleep-", "")
+    defer: removeDir(root)
+    let sysfs = root / "power_supply"
+    createDir(sysfs)
+    writeSupply(root, "device", [("type", "Battery"), ("capacity", "14"),
+      ("status", "Discharging"), ("charge_counter", "601000")])
+    createSymlink(root / "device", sysfs / "c-battery")
+    writeSupply(sysfs, "a-absent", [("type", "Battery"), ("present", "0"),
+      ("capacity", "91")])
+    writeSupply(sysfs, "b-unreadable", [("type", "Battery"), ("capacity", "unknown")])
+    writeSupply(sysfs, "d-present", [("type", "Battery"), ("capacity", "50")])
+    writeSupply(sysfs, "unknown", [("type", "Unknown"), ("online", "1")])
+
+    check readBattery(sysfs) == BatteryReading(level: some(14),
+      status: "Discharging", chargeMah: some(601.0))
+    check readBattery(root / "missing") == BatteryReading()
+
+  test "chargers report external power before battery status catches up":
+    let root = createTempDir("duo-autosleep-", "")
+    defer: removeDir(root)
+    writeSupply(root, "bat", [("type", "Battery"), ("capacity", "2"),
+      ("status", "Discharging")])
+    for kind in ["USB", "Mains", "Wireless"]:
+      writeSupply(root, "charger", [("type", kind), ("online", "1")])
+      let reading = readBattery(root)
+      check reading.external
+      check reading.chargeMah.isNone
+      check not reading.batteryLow(3)
+
+    writeFile(root / "charger" / "online", "0\n")
+    check readBattery(root).batteryLow(3)
+    for status in ["Charging", "Full"]:
+      writeFile(root / "bat" / "status", status & "\n")
+      check readBattery(root).external
+    removeFile(root / "bat" / "capacity")
+    check readBattery(root).level.isNone
+
+  test "hold file takes the first token of the first line":
+    let root = createTempDir("duo-autosleep-", "")
+    defer: removeDir(root)
+    let path = root / "hold-until"
+    check readHoldUntil(path).isNone
+    writeFile(path, "  1000.5 trailing\n# expiry comment\n")
+    check readHoldUntil(path) == some(1000.5)
+    for malformed in ["", "\n", "soon\n", "# comment\n1000\n", "nan", "inf", "-inf"]:
+      writeFile(path, malformed)
+      check readHoldUntil(path).isNone
