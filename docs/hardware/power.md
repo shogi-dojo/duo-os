@@ -2,6 +2,10 @@
 
 ## Automatic sleep (`power/duo2-autosleep`)
 
+The native migration starts with `nim/duopower/autosleep_policy.nim`.
+`make nim-test` checks the timing and battery decisions against cases from the
+installed Python daemon.
+
 The daemon listens to duo-wc's event stream (admin socket, as root) and, when
 both panels are dark, suspends after `delay` (20 s) with s2idle through
 logind (so ModemManager's delay inhibitor and the system-sleep hooks run).
