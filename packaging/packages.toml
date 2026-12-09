@@ -109,11 +109,11 @@ check = ["/usr/local/lib/duo-settings/duo-settings", "/usr/local/bin/duo-setting
 
 [package.openduo-duo-screencast]
 component = "duo-screencast"
-arch = "all"
+arch = "arm64"
 summary = "OpenDuo's screen sharing (the portal backend's launcher, chooser and gate)"
 description = """Screen casting and screenshots through xdg-desktop-portal-wlr, with the
 compositor's own chooser and the screenshot gate."""
-depends = ["xdg-desktop-portal-wlr", "grim", "python3"]
+depends = ["xdg-desktop-portal-wlr", "grim", "libadwaita-1-0", "libgtk-4-1", "libglib2.0-0t64"]
 # (duo-screencast-test is a developer tool: installed only in developer mode)
 check = ["/usr/local/lib/duo-screencast/portal", "/usr/local/lib/duo-screencast/bin/grim",
          "/etc/systemd/user/xdg-desktop-portal-wlr.service"]

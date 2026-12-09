@@ -181,6 +181,11 @@ jobs:
         run: nim c --hints:off -o:/tmp/duo2-battery-stats nim/duo2_battery_stats.nim
       - run: nim r --hints:off nim/tests/test_autosleep_policy.nim
       - run: nim r --hints:off apps/claude/tests/test_setup.nim
+      - run: nim r --hints:off nim/tests/test_screencast.nim
+      - name: Compile the native screencast helpers
+        run: |
+          sudo apt-get install -y -qq libadwaita-1-dev
+          nim c --hints:off -d:release -o:/tmp/duo-screencast nim/duo_screencast.nim
 
   duo-wc:
     needs: changes

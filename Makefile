@@ -71,6 +71,7 @@ nim-test:
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/battery-model tests/test_battery_model.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/battery-sources tests/test_battery_sources.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/oskfloat-tests tests/test_oskfloat.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/screencast-tests tests/test_screencast.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/autosleep-policy-tests tests/test_autosleep_policy.nim
 
 simctl: $(SIMCTL)
@@ -117,3 +118,9 @@ battery-arm64: battery/out/duo2-battery-stats
 
 battery/out/duo2-battery-stats: $(BATTERY_STATS_SOURCES) battery/build-aarch64.sh build/nim-arm64/Dockerfile
 	battery/build-aarch64.sh
+
+.PHONY: screencast-arm64
+screencast-arm64: shell/duo-screencast/out/duo-screencast
+
+shell/duo-screencast/out/duo-screencast: nim/duo_screencast.nim $(wildcard nim/duoscreencast/*.nim) shell/duo-screencast/build-aarch64.sh build/nim-arm64/Dockerfile
+	shell/duo-screencast/build-aarch64.sh
