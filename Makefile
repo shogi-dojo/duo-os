@@ -71,6 +71,7 @@ nim-test:
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/battery-model tests/test_battery_model.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/battery-sources tests/test_battery_sources.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/oskfloat-tests tests/test_oskfloat.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/autosleep-policy-tests tests/test_autosleep_policy.nim
 
 simctl: $(SIMCTL)
 $(SIMCTL): nim/duo_simctl.nim nim/duosim/protocol.nim
