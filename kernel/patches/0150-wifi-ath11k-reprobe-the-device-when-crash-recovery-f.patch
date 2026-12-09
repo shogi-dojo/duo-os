@@ -1,0 +1,129 @@
+From db07ddc67f77ef12f6d7c8e618978a566992ca95 Mon Sep 17 00:00:00 2001
+From: Ihor <play@shogi-dojo.com>
+Date: Wed, 9 Dec 2026 06:04:14 +0000
+Subject: [PATCH 150/150] wifi: ath11k: reprobe the device when crash recovery fails
+
+On a WCN6855 (QCA6490) in a Surface Duo 2 the firmware crashed
+(MHI_CB_EE_RDDM), the PCIe link then reported completion timeouts, and
+the recovery failed: mac80211 warned "Hardware became unavailable during
+restart" and ath11k_core_restart() logged "failed to reconfigure driver
+on crash recovery" and returned. The wiphy stayed registered over a
+half torn down driver. Seven minutes later a GET_STATION from
+wpa_supplicant oopsed in sta_info_hash_lookup(), and wpa_supplicant
+stayed in D state holding the RTNL: all networking, and the USB serial
+console with it, hung until the phone was restarted.
+
+When the reconfiguration after a crash fails, remove the device and
+probe it again, as unloading and loading the driver would, the way
+iwlwifi reprobes a device it cannot reset. That unregisters the wiphy
+through the normal path and starts the firmware from scratch. A device
+whose recovery fails again within five minutes of a reprobe is left
+down rather than reprobed in a loop.
+
+Assisted-by: Claude:claude-opus-5-5
+---
+ drivers/net/wireless/ath/ath11k/core.c | 71 ++++++++++++++++++++++++++
+ drivers/net/wireless/ath/ath11k/core.h |  1 +
+ 2 files changed, 72 insertions(+)
+
+diff --git a/drivers/net/wireless/ath/ath11k/core.c b/drivers/net/wireless/ath/ath11k/core.c
+index 4fcda18e3322..4f857868e596 100644
+--- a/drivers/net/wireless/ath/ath11k/core.c
++++ b/drivers/net/wireless/ath/ath11k/core.c
+@@ -2602,6 +2602,75 @@ static void ath11k_core_post_reconfigure_recovery(struct ath11k_base *ab)
+ 	complete(&ab->driver_recovery);
+ }
+ 
++/* Do not reprobe again sooner than this after the last reprobe: a device
++ * whose firmware fails every time it is started is better left down than
++ * removed and probed in a loop.
++ */
++#define ATH11K_REPROBE_MIN_INTERVAL_HZ	(5 * 60 * HZ)
++
++struct ath11k_reprobe {
++	struct device *dev;
++	struct work_struct work;
++};
++
++static unsigned long ath11k_last_reprobe;
++
++static void ath11k_core_reprobe_work(struct work_struct *work)
++{
++	struct ath11k_reprobe *reprobe =
++		container_of(work, struct ath11k_reprobe, work);
++
++	if (device_reprobe(reprobe->dev))
++		dev_err(reprobe->dev, "failed to reprobe the device\n");
++
++	put_device(reprobe->dev);
++	kfree(reprobe);
++	module_put(THIS_MODULE);
++}
++
++/* When the recovery from a firmware crash fails, mac80211 has already given
++ * up on the hardware ("Hardware became unavailable during restart") but the
++ * wiphy stays registered with its interfaces and stations, over a driver
++ * whose state is half torn down. A later nl80211 request can then trip over
++ * that state: on a WCN6855 a GET_STATION from wpa_supplicant oopsed in
++ * sta_info_hash_lookup() minutes after such a failure, and left
++ * wpa_supplicant in D state with the RTNL held, so all networking hung.
++ *
++ * Remove the device and probe it again instead, as unloading and loading
++ * the driver would: that unregisters the wiphy through the normal path and
++ * starts the firmware from scratch. The work runs outside the device, which
++ * the reprobe frees.
++ */
++static void ath11k_core_schedule_reprobe(struct ath11k_base *ab)
++{
++	struct ath11k_reprobe *reprobe;
++
++	if (test_and_set_bit(ATH11K_FLAG_REPROBE_QUEUED, &ab->dev_flags))
++		return;
++
++	if (ath11k_last_reprobe &&
++	    time_before(jiffies, ath11k_last_reprobe +
++				 ATH11K_REPROBE_MIN_INTERVAL_HZ)) {
++		ath11k_err(ab, "recovery failed again soon after a reprobe, leaving the device down\n");
++		return;
++	}
++
++	if (!try_module_get(THIS_MODULE))
++		return;
++
++	reprobe = kzalloc_obj(*reprobe);
++	if (!reprobe) {
++		module_put(THIS_MODULE);
++		return;
++	}
++
++	ath11k_last_reprobe = jiffies;
++	ath11k_warn(ab, "crash recovery failed, reprobing the device\n");
++	reprobe->dev = get_device(ab->dev);
++	INIT_WORK(&reprobe->work, ath11k_core_reprobe_work);
++	schedule_work(&reprobe->work);
++}
++
+ static void ath11k_core_restart(struct work_struct *work)
+ {
+ 	struct ath11k_base *ab = container_of(work, struct ath11k_base, restart_work);
+@@ -2610,6 +2679,8 @@ static void ath11k_core_restart(struct work_struct *work)
+ 	ret = ath11k_core_reconfigure_on_crash(ab);
+ 	if (ret) {
+ 		ath11k_err(ab, "failed to reconfigure driver on crash recovery\n");
++		if (!test_bit(ATH11K_FLAG_UNREGISTERING, &ab->dev_flags))
++			ath11k_core_schedule_reprobe(ab);
+ 		return;
+ 	}
+ 
+diff --git a/drivers/net/wireless/ath/ath11k/core.h b/drivers/net/wireless/ath/ath11k/core.h
+index 3ef2a171e64d..feb24fed4119 100644
+--- a/drivers/net/wireless/ath/ath11k/core.h
++++ b/drivers/net/wireless/ath/ath11k/core.h
+@@ -289,6 +289,7 @@ enum ath11k_dev_flags {
+ 	ATH11K_FLAG_DEVICE_INIT_DONE,
+ 	ATH11K_FLAG_MULTI_MSI_VECTORS,
+ 	ATH11K_FLAG_FTM_SEGMENTED,
++	ATH11K_FLAG_REPROBE_QUEUED,
+ };
+ 
+ enum ath11k_monitor_flags {

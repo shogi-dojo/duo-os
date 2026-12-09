@@ -64,6 +64,8 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 - WiFi, Bluetooth, modem calls (2G fallback), SMS, mobile data, eSIM, GNSS
   location, speakers, microphones, haptics, cameras, hardware video decoding.
   Wake-on-WLAN is built but off by default and not tested yet.
+- WiFi: when the driver cannot recover from a firmware crash, it reloads the
+  device instead of leaving a dead radio that later froze all networking.
 - Sensors: accelerometers, hinge angle and posture, ambient light with automatic
   brightness, proximity, magnetometers (the screen off at the ear during calls
   is built, not yet tried in a real call).
