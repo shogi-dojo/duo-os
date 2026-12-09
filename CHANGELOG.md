@@ -24,6 +24,10 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
   (`docs/design/floating-osk.md`) and its placement rules in Nim
   (`nim/oskfloat.nim`, host tests only; nothing runs on a phone yet).
 
+### Sensors
+
+- Run the posture daemon, automatic brightness, and sensor diagnostics through the native Nim SSC client.
+
 ### Status bar
 - Compositor: a window spanning both panels ends above the on-screen
   keyboard on both, so a text field across the hinge (Claude Desktop's

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-import std/[unittest, os, strutils, algorithm]
+import std/unittest
 import ../duosim/protocol
 
 suite "duo-simctl protocol":
@@ -39,18 +39,3 @@ suite "duo-simctl protocol":
 
   test "unknown commands are refused":
     expect SimError: discard translate("dance")
-
-suite "parity with duo-posed":
-  test "Postures are exactly posepolicy.py's POSTURE_POSE keys":
-    # duo-posed --fake accepts the names of its POSTURE_POSE table; a posture
-    # added there must be added here too (and the other way round).
-    let src = readFile(currentSourcePath.parentDir.parentDir.parentDir /
-      "sensors" / "duo-posed" / "posepolicy.py")
-    let table = src.split("POSTURE_POSE = {")[1].split("}")[0]
-    var keys: seq[string]
-    for line in table.splitLines:
-      let l = line.strip
-      if l.startsWith("\""):
-        keys.add l[1 ..< l.find('"', 1)]
-    check keys.len > 0
-    check keys.sorted == @Postures.sorted

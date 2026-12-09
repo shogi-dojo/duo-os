@@ -23,7 +23,7 @@ files = nil if files&.intersect?([".github/workflows/ci.yml", ".github/scripts/c
 hit = ->(*prefixes) { files.nil? || files.any? { |path| path.start_with?(*prefixes) } }
 
 python_components = %w[android battery devmode homecrypt hotspot maint power scripts telephony
-  shell/duo-settings shell/duo-shell sensors/duo-posed sensors/duo-brightness]
+  shell/duo-settings shell/duo-shell]
 extra_python_triggers = {
   "devmode" => ["scripts/check-personal-data"],
   "shell/duo-shell" => ["homecrypt/"]
@@ -31,10 +31,9 @@ extra_python_triggers = {
 python = python_components.filter_map do |component|
   next unless hit.call("#{component}/", *extra_python_triggers.fetch(component, []))
 
-  sensor = component.start_with?("sensors/")
   {
     name: File.basename(component), dir: component,
-    start: sensor ? "." : "tests", pattern: sensor ? "test_*.py" : "test*.py"
+    start: "tests", pattern: "test*.py"
   }
 end
 

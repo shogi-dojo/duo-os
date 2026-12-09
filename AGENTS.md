@@ -19,7 +19,7 @@ mistakes on this phone cannot be undone.
 | `shell/duo-settings/` | Duo Settings and its root helpers | Python, GTK 4, libadwaita |
 | `shell/duo-screencast/`, `shell/duo-apps/` | screen-cast portal glue; app set-up and fixes | Python, shell |
 | `touch/` | `duo2-touchd`: Microsoft's heat-map library driven on Android's runtime, the pen | C++ (Apache-2.0), Python tools |
-| `sensors/` | postures (`duo-posed`), automatic brightness, patches for hexagonrpc / libssc / diag | Python, patches |
+| `sensors/` | postures (`duo-posed`), automatic brightness, patches for hexagonrpc / libssc / diag | Nim, patches |
 | `power/` | automatic sleep, wake sources, charge hold, RTC, torch | Python, shell, udev/systemd |
 | `telephony/` | modem, calls audio, SMS, mobile data, eSIM (lpac), VoLTE trial (81voltd) | Python, shell, patches |
 | `hotspot/`, `firewall/`, `devmode/`, `homecrypt/`, `maint/`, `battery/`, `android/`, `video/`, `camera/` | hotspot, nftables firewall, developer mode and bug reports, home encryption, updates and backups, battery statistics, Waydroid, browser video, libcamera packages | Python, shell |
@@ -52,7 +52,6 @@ From the repository root. Host tests need no phone and no root.
 cd <component> && python3 -m unittest discover -s tests
 #   components: android battery devmode homecrypt hotspot maint power scripts
 #               telephony shell/duo-settings shell/duo-shell shell/duo-screencast
-cd sensors/duo-posed && python3 -m unittest discover -p 'test_*.py'        # also sensors/duo-brightness
 touch/tests/run.sh                          # C++ host tests + Python tests of the touch tools
 make nim-test; nim r --hints:off apps/claude/tests/test_setup.nim   # Nim tests (duo-os's own code)
 

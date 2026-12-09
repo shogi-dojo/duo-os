@@ -6,7 +6,7 @@
 #   out/duo2-sensors/      the stock half: registry, json config, DSP skeletons,
 #                          device facts -> /usr/share/qcom/sm8350/Microsoft/surfaceduo2
 #                                                        (scripts/build-sensors-runtime.sh)
-#   sensors/duo-posed/     duo-posed, duo2-ssc -> /usr/local/bin, /usr/local/lib/duo-posed
+#   sensors/duo-posed/     duo-posed, duo2-ssc -> /usr/local/bin
 #   sensors/dist/          units, drop-ins, udev rule, polkit rule (iio-sensor-proxy
 #                          claims without a logind session), /etc/duo-posed.conf(.dist)
 #
@@ -31,13 +31,14 @@ for d in "$R/out/duo2-sensors-bin/usr/local/bin" "$R/out/duo2-sensors/sensors/re
     [ -d "$d" ] || { echo "missing $d: run scripts/build-sensors.sh and scripts/build-sensors-runtime.sh" >&2; exit 1; }
 done
 
+make -s -C "$R" ssc-arm64 posed-arm64
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/bin" "$stage/qcom" "$stage/posed" "$stage/dist"
 cp -a "$R/out/duo2-sensors-bin/." "$stage/bin/"
 cp -a "$R/out/duo2-sensors/." "$stage/qcom/"
-cp -a "$R/sensors/duo-posed/duo-posed" "$R/sensors/duo-posed/duo2-ssc" \
-      "$R/sensors/duo-posed/duo2_ssc.py" "$R/sensors/duo-posed/posepolicy.py" "$stage/posed/"
+cp -a "$R/sensors/duo-posed/out/duo-posed" "$R/sensors/duo-posed/out/duo2-ssc" \
+      "$stage/posed/"
 cp -a "$R/sensors/dist/." "$stage/dist/"
 npm --prefix "$R/civet" run --silent compile -- sensors "$stage/dist/50-duo2-sensors.rules"
 
@@ -62,9 +63,8 @@ sudo rm -rf "$Q.new"; sudo mkdir -p "$(dirname "$Q")"
 sudo cp -r "$t/qcom" "$Q.new"; sudo chown -R root:root "$Q.new"
 sudo rm -rf "$Q.old"; [ -e "$Q" ] && sudo mv "$Q" "$Q.old"; sudo mv "$Q.new" "$Q"; sudo rm -rf "$Q.old"
 
-sudo install -d /usr/local/lib/duo-posed
-sudo install -m 0644 "$t/posed/duo2_ssc.py" "$t/posed/posepolicy.py" /usr/local/lib/duo-posed/
 sudo install -m 0755 "$t/posed/duo-posed" "$t/posed/duo2-ssc" /usr/local/bin/
+sudo rm -f /usr/local/lib/duo-posed/duo2_ssc.py /usr/local/lib/duo-posed/posepolicy.py
 sudo install -m 0644 "$t/dist/duo-posed.conf" /etc/duo-posed.conf.dist
 [ -e /etc/duo-posed.conf ] || sudo install -m 0644 "$t/dist/duo-posed.conf" /etc/duo-posed.conf
 sudo install -D -m 0644 "$t/dist/hexagonrpcd-duo2.conf" /etc/systemd/system/hexagonrpcd.service.d/duo2.conf

@@ -23,4 +23,4 @@ CID=$(docker create --platform linux/arm64 duo2-sensors /bin/true)
 trap 'docker rm "$CID" >/dev/null' EXIT
 rm -rf "$OUT"; mkdir -p "$OUT"
 docker cp "$CID:/staging/." "$OUT/"
-find "$OUT" -type f -printf '%P\n' | sort
+(cd "$OUT" && find . -type f | sed 's|^\./||' | sort)

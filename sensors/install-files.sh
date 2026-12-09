@@ -20,9 +20,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 cd "$here"
 tar -C bin -cf - . | tar -C / --no-same-owner --keep-directory-symlink -xf -
 ldconfig
-install -d /usr/local/lib/duo-posed
-install -m 0644 duo2_ssc.py posepolicy.py /usr/local/lib/duo-posed/
 install -m 0755 duo-posed duo2-ssc /usr/local/bin/
+rm -f /usr/local/lib/duo-posed/duo2_ssc.py /usr/local/lib/duo-posed/posepolicy.py
 # A configuration nobody changed (still the .dist an earlier version shipped)
 # takes the new one: the first release shipped `enabled = off`, so duo-posed
 # only logged on a fresh install (no rotation, poses, peek or blanking when
@@ -47,8 +46,4 @@ getent passwd duo-posed >/dev/null ||
 install -m 0644 duo-posed.service /etc/systemd/system/duo-posed.service
 # duo-brightness: automatic brightness from the light sensor (root: it writes
 # the backlight; acts only while /etc/duo2/brightness.conf says auto = on).
-install -d /usr/local/lib/duo-brightness
-install -m 0644 brightnesspolicy.py /usr/local/lib/duo-brightness/
-install -m 0755 duo-brightness /usr/local/bin/
-[ -e /etc/duo2/brightness.conf ] || install -D -m 0644 brightness.conf /etc/duo2/brightness.conf
-install -m 0644 duo-brightness.service /etc/systemd/system/duo-brightness.service
+sh ./install-brightness-files.sh

@@ -169,6 +169,15 @@ jobs:
           tar -xJf /tmp/nim.tar.xz -C /tmp
           echo "/tmp/nim-${NIM_VERSION}/bin" >> "$GITHUB_PATH"
       - run: nim r --hints:off nim/tests/test_protocol.nim
+      - run: nim r --hints:off nim/tests/test_posture_policy.nim
+      - run: nim r --hints:off nim/tests/test_wc_connection.nim
+      - run: nim r --hints:off nim/tests/test_brightness.nim
+      - run: nim r --hints:off nim/tests/test_ssc_messages.nim
+      - run: nim r --hints:off nim/tests/test_brightness_service.nim
+      - run: nim r --hints:off nim/tests/test_ssc_diagnostic.nim
+      - run: nim c --hints:off -o:/tmp/duo2-ssc nim/duo2_ssc.nim
+      - run: nim c --hints:off -o:/tmp/duo-posed nim/duo_posed.nim
+      - run: nim c --hints:off -o:/tmp/duo-brightness nim/duo_brightness.nim
       - run: nim r --hints:off nim/tests/test_qcom_panel_cmds.nim
       - name: Native report and audit libraries
         run: |

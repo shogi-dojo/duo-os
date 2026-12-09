@@ -10,6 +10,25 @@ GPU_SET`, a CP fault at iova 0) the GPU used to deadlock in recovery; a
 stress test across display wake-ups (kept in the development repository)
 shows whether it recovers.
 
+## Automatic brightness
+
+`duo-brightness` uses the SSC light sensor over QRTR. It starts with Microsoft's
+fused light reading and falls back to ambient light sensors. It preserves
+the user's quick-menu switch and learned brightness offset. The sensor is
+disabled when both panels are dark. `duo-brightness --monitor` prints readings
+and the target brightness without writing the backlight.
+
+`make brightness-arm64` builds the Nim binary used by the sensor package,
+root image, and `sensors/install-brightness.sh`. The policy and packet fixtures
+replay synthetic inputs derived from the previous Python implementation.
+
+`duo2-ssc list`, `watch`, and `wait` use the same SSC client.
+`make ssc-arm64` builds the diagnostic and readiness command for the sensor
+package and network installers. `duo2-ssc registry GROUP` reads a DSP registry group.
+
+`make posed-arm64` builds the posture service. Its `--fake` input remains compatible
+with duo-vm. The daemon still publishes touch geometry through `/run/duo-posed/touch`.
+
 ## External display over USB-C (DisplayPort alt mode)
 
 Wired in, tried by the kernel side only as far as the notes say: the code

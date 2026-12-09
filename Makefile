@@ -67,6 +67,10 @@ vm-test: $(SIMCTL)
 
 nim-test:
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/tests tests/test_protocol.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/posture-tests tests/test_posture_policy.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/wc-sensor-tests tests/test_wc_connection.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/brightness-tests tests/test_brightness.nim
+	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/ssc-tests tests/test_ssc_messages.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/panel-tests tests/test_qcom_panel_cmds.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/battery-model tests/test_battery_model.nim
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/battery-sources tests/test_battery_sources.nim
@@ -75,12 +79,28 @@ nim-test:
 	cd nim && nim c -r --hints:off --nimcache:$(NIMCACHE)/autosleep-policy-tests tests/test_autosleep_policy.nim
 
 simctl: $(SIMCTL)
-$(SIMCTL): nim/duo_simctl.nim nim/duosim/protocol.nim
+$(SIMCTL): nim/duo_simctl.nim nim/duosim/protocol.nim nim/duosensors/posture_policy.nim
 	@mkdir -p $(@D)
 	nim c --hints:off -d:release --nimcache:$(NIMCACHE)/simctl -o:$@ nim/duo_simctl.nim
 
 sim: $(SIMCTL)
 	$(SIMCTL) $(CMD)
+
+.PHONY: brightness-arm64 ssc-arm64 posed-arm64
+brightness-arm64: sensors/duo-brightness/out/duo-brightness
+
+sensors/duo-brightness/out/duo-brightness: nim/duo_brightness.nim $(wildcard nim/duosensors/*.nim) sensors/build-native.rb build/nim-arm64/Dockerfile
+	sensors/build-native.rb duo-brightness
+
+ssc-arm64: sensors/duo-posed/out/duo2-ssc
+
+sensors/duo-posed/out/duo2-ssc: nim/duo2_ssc.nim $(wildcard nim/duosensors/*.nim) sensors/build-native.rb build/nim-arm64/Dockerfile
+	sensors/build-native.rb duo2-ssc
+
+posed-arm64: sensors/duo-posed/out/duo-posed
+
+sensors/duo-posed/out/duo-posed: nim/duo_posed.nim $(wildcard nim/duosensors/*.nim) sensors/build-native.rb build/nim-arm64/Dockerfile
+	sensors/build-native.rb duo-posed
 
 panel-cmds:
 	@mkdir -p out-host
